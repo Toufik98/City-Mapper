@@ -1,45 +1,32 @@
-# ============================================================
-# City-Mapper — Production Docker Compose
-# Deployed to Hetzner server, proxied by nginx-infra
-# ============================================================
-
+# Production (Contabo). Déployé par .github/workflows/ci.yml à chaque merge sur main.
+# Le proxy et les routes sont gérés par le dépôt nginx-infra.
 services:
-  # ── C++ Backend API ────────────────────────────────────────
   backend:
-    image: ghcr.io/toufik98/city-mapper-backend:latest
+    image: ghcr.io/toufik98/city-mapper-backend:${TAG:?}
     container_name: cm-backend
     restart: unless-stopped
-    environment:
-      - DATA_PATH=/app/data
-      - STATIONS_FILE=s.csv
-      - CONNECTIONS_FILE=c.csv
-      - GTFS_PATH=/app/data/IDFM-gtfs
-      - HOST=0.0.0.0
-      - PORT=8080
-      - CACHE_SIZE=10000
-      - THREAD_COUNT=4
-    volumes:
-      - ./data:/app/data:ro
-    networks:
-      - prodataviz_default
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 1
+    mem_limit: 512m
+    networks: [default, edge]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 30s
+      interval: 10s
       timeout: 3s
       start_period: 10s
-      retries: 3
+      retries: 6
 
-  # ── Angular Frontend ───────────────────────────────────────
   frontend:
-    image: ghcr.io/toufik98/city-mapper-frontend:latest
+    image: ghcr.io/toufik98/city-mapper-frontend:${TAG:?}
     container_name: cm-frontend
     restart: unless-stopped
-    networks:
-      - prodataviz_default
+    mem_limit: 128m
+    networks: [default, edge]
     depends_on:
       backend:
         condition: service_healthy
 
 networks:
-  prodataviz_default:
+  edge:
     external: true

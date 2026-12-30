@@ -3,13 +3,9 @@
 # ============================================================
 name: Backend CI
 
+# Appelé par ci.yml : un échec bloque le déploiement.
 on:
-  push:
-    branches: [main]
-    paths: [backend/**, data/**]
-  pull_request:
-    branches: [main]
-    paths: [backend/**, data/**]
+  workflow_call:
 
 jobs:
   build-and-test:
@@ -24,13 +20,13 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake python3-pip
+          sudo apt-get install -y cmake
           if [ "${{ matrix.compiler }}" = "clang-17" ]; then
             sudo apt-get install -y clang-17
           fi
 
       - name: Install Conan
-        run: pip3 install conan && conan profile detect
+        run: pipx install conan && conan profile detect
 
       - name: Cache Conan packages
         uses: actions/cache@v4
@@ -56,8 +52,8 @@ jobs:
 
       - name: Build
         working-directory: backend/build
-        run: cmake --build . --parallel $(nproc)
+        run: cmake --build . --parallel "$(nproc)"
 
       - name: Run tests
         working-directory: backend/build
-        run: ctest --output-on-failure --parallel $(nproc)
+        run: ctest --output-on-failure --parallel "$(nproc)"

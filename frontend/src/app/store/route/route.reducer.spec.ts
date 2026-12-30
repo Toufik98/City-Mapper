@@ -8,6 +8,7 @@ const mockStation = (id: number, name: string) => ({
   lineId: '1',
   lineName: 'Ligne 1',
   address: '',
+  lines: ['1'],
   latitude: 48.8566,
   longitude: 2.3522,
 });
