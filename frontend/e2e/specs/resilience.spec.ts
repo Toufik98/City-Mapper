@@ -122,20 +122,78 @@ for (const [what, url] of [['a script', /\/main-[^/]+\.js$/], ['the texts', /\/f
   });
 }
 
-test('starts in French even when the English texts are missing, and says so when asked for them', async ({ page }) => {
+const failedLanguage = (page: Page) => page.getByRole('alert').filter({ hasText: "La version anglaise n'a pas pu être chargée." });
+const codes = async (page: Page) => (await page.locator('.app-layout').innerText()).match(/\b[A-Z]+\.[A-Z_]+\b/g) ?? [];
+
+/** The settings stay open. */
+async function choose(page: Page, language: 'Français' | 'English') {
+  const choice = page.getByRole('radio', { name: language });
+  if (!(await choice.isVisible())) await page.locator('.app-toolbar button').last().click();
+  await choice.click();
+}
+
+test('keeps the language on screen until the other one is there, and can ask for it again', async ({ page }) => {
   await page.route('**/en.json', (route) => route.abort());
   await page.goto(LINK);
   await expect(trip(page)).toContainText('Ligne 14');
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
-  await page.getByRole('radio', { name: 'English' }).click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('alert')).toContainText("Cette langue n'a pas pu être chargée.");
+  await choose(page, 'English');
+  await expect(failedLanguage(page)).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('cm-language'))).not.toBe('en');
 
   await page.unroute('**/en.json');
-  await reload(page).click();
+  await choose(page, 'Français');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await choose(page, 'English');
   await expect(page.getByRole('region', { name: 'Your route' })).toContainText('Line 14');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect(await codes(page)).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('cm-language'))).toBe('en');
+});
+
+test('tries the language again from the message, and keeps the focus', async ({ page }) => {
+  await page.route('**/en.json', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto(LINK);
+  await choose(page, 'English');
+  await expect(failedLanguage(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.unroute('**/en.json');
+  await failedLanguage(page).getByRole('button', { name: 'Réessayer' }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Your route' })).toContainText('Line 14');
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+});
+
+test('starts again in French after the English texts failed to load', async ({ page }) => {
+  await page.route('**/en.json', (route) => route.abort());
+  await page.goto(LINK);
+  await choose(page, 'English');
+  await expect(failedLanguage(page)).toBeVisible();
+  await page.reload();
+  await expect(trip(page)).toContainText('Ligne 14');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('starts in French, and says so, for a visitor in English whose texts are missing', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('cm-language', 'en'));
+  await page.route('**/en.json', (route) => route.abort());
+  await page.goto(LINK);
+  await expect(trip(page)).toContainText('Ligne 14');
+  await expect(failedLanguage(page)).toContainText('English could not be loaded.');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  expect(await codes(page)).toEqual([]);
+  // Back to English as soon as it can be
+  await page.unroute('**/en.json');
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Your route' })).toContainText('Line 14');
+});
+
+test('ignores a remembered language it does not have', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('cm-language', 'de'));
+  await page.goto(LINK);
+  await expect(trip(page)).toContainText('Ligne 14');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('has the same texts in both languages', async ({ request }) => {

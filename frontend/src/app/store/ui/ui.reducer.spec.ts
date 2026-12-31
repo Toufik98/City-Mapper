@@ -19,7 +19,6 @@ describe('UI Reducer', () => {
       UIActions.setLanguage({ language: 'en' })
     );
     expect(result.language).toBe('en');
-    expect(localStorage.getItem('cm-language')).toBe('en');
   });
 
   it('should toggle accessibility mode', () => {

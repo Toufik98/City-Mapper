@@ -10,16 +10,21 @@
     <button mat-icon-button (click)="toggleDarkMode()" [matTooltip]="'SETTINGS.DARK_MODE' | translate" [attr.aria-label]="'SETTINGS.DARK_MODE' | translate" [attr.aria-pressed]="darkMode()">
       <mat-icon>{{ darkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
-    <button mat-icon-button (click)="toggleSettings()" [attr.aria-label]="'SETTINGS.TITLE' | translate" [attr.aria-expanded]="showSettings">
+    <button mat-icon-button class="settings-btn" (click)="toggleSettings()" [attr.aria-label]="'SETTINGS.TITLE' | translate" [attr.aria-expanded]="showSettings">
       <mat-icon>settings</mat-icon>
     </button>
   </mat-toolbar>
 
-  @if (languageFailed()) {
-    <p class="language-failed" role="alert">
-      {{ 'ERRORS.LANGUAGE' | translate }}
-      <button mat-stroked-button (click)="reload()">{{ 'ERRORS.RELOAD' | translate }}</button>
-    </p>
+  @if (languages.failed(); as failed) {
+    <div class="language-failed" role="alert">
+      <p>
+        {{ 'ERRORS.LANGUAGE' | translate }}
+        @if (failed === 'en') {
+          <span lang="en">English could not be loaded.</span>
+        }
+      </p>
+      <button mat-stroked-button (click)="languages.choose(failed)">{{ 'ERRORS.RETRY' | translate }}</button>
+    </div>
   }
 
   <!-- Read out by screen readers whenever a journey is computed -->

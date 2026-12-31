@@ -13,7 +13,7 @@ export interface UIState {
 }
 
 export const initialUIState: UIState = {
-  language: storage.get('cm-language') ?? (navigator.language.startsWith('fr') ? 'fr' : 'en'),
+  language: ['fr', 'en'].find((known) => known === storage.get('cm-language')) ?? (navigator.language.startsWith('fr') ? 'fr' : 'en'),
   accessibilityMode: storage.get('cm-accessibility') === 'true',
   darkMode: storage.get('cm-dark-mode') === 'true',
   sidebarOpen: true,
@@ -23,10 +23,7 @@ export const initialUIState: UIState = {
 export const uiReducer = createReducer(
   initialUIState,
 
-  on(UIActions.setLanguage, (state, { language }) => {
-    storage.set('cm-language', language);
-    return { ...state, language };
-  }),
+  on(UIActions.setLanguage, (state, { language }) => ({ ...state, language })),
 
   on(UIActions.toggleAccessibility, (state) => {
     const newMode = !state.accessibilityMode;

@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, OnInit, OnDestroy, afterNextRender, computed, effect, inject, Renderer2, signal } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, OnDestroy, afterNextRender, computed, effect, inject, Renderer2 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
@@ -25,6 +25,7 @@ import {
 import { selectSidebarOpen, selectDarkMode, selectLanguage } from './store/ui/ui.selectors';
 import { toggleSidebar, toggleDarkMode } from './store/ui/ui.actions';
 import { KeyboardShortcutService } from './core/services/keyboard-shortcut.service';
+import { LanguageService } from './core/services/language.service';
 import { ExplorationService } from './core/services/exploration.service';
 import { TripService } from './core/services/trip.service';
 
@@ -56,6 +57,7 @@ export class App implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly trip = inject(TripService);
   readonly exploration = inject(ExplorationService);
+  readonly languages = inject(LanguageService);
 
   readonly departure = this.store.selectSignal(selectDeparture);
   readonly arrival = this.store.selectSignal(selectArrival);
@@ -70,9 +72,6 @@ export class App implements OnInit, OnDestroy {
     new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(NETWORK_BEFORE),
   );
 
-  /** The language asked for could not be loaded: the previous one stays. */
-  readonly languageFailed = signal(false);
-
   showSettings = false;
 
   constructor(private translate: TranslateService) {
@@ -80,6 +79,11 @@ export class App implements OnInit, OnDestroy {
     effect(() => {
       const targets = this.trip.isOpen() ? ['#route-title'] : ['.find-route-btn:enabled', 'app-search-panel input', '.app-toolbar button'];
       afterNextRender(() => this.recoverFocus(targets), { injector: this.injector });
+    });
+
+    // So is the button that tried a language again
+    effect(() => {
+      if (!this.languages.failed()) afterNextRender(() => this.recoverFocus(['.settings-btn']), { injector: this.injector });
     });
 
     // Names the journey in the tab and in the browser history
@@ -97,11 +101,7 @@ export class App implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Subscribe to language changes
     this.store.select(selectLanguage).pipe(takeUntil(this.destroy$)).subscribe(lang => {
-      this.languageFailed.set(false);
-      this.translate.use(lang).subscribe({
-        next: () => this.renderer.setAttribute(document.documentElement, 'lang', lang),
-        error: () => this.languageFailed.set(true),
-      });
+      this.renderer.setAttribute(document.documentElement, 'lang', lang);
     });
 
     this.store.dispatch(loadStations());
@@ -132,10 +132,6 @@ export class App implements OnInit, OnDestroy {
     if (document.activeElement !== document.body || !navigator.userActivation?.hasBeenActive) return;
     const found = targets.map((target) => this.host.nativeElement.querySelector<HTMLElement>(target)).find(Boolean);
     found?.focus({ preventScroll: true });
-  }
-
-  reload(): void {
-    location.reload();
   }
 
   toggleSettings(): void {

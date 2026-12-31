@@ -97,7 +97,7 @@
   "ERRORS": {
     "NETWORK": "The service cannot be reached. Check your connection.",
     "SERVER": "The service is not responding properly. Try again in a moment.",
-    "LANGUAGE": "This language could not be loaded.",
+    "LANGUAGE": "The French version could not be loaded.",
     "MAP": "The map could not be loaded.",
     "RELOAD": "Reload the page",
     "NO_ROUTE": "No route links these two stations.",

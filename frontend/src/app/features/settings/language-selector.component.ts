@@ -2,9 +2,9 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonToggleGroup, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslateModule } from '@ngx-translate/core';
-import { setLanguage } from '../../store/ui/ui.actions';
+import { LanguageService } from '../../core/services/language.service';
 import { selectLanguage } from '../../store/ui/ui.selectors';
 
 /**
@@ -20,10 +20,10 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
       <span class="section-label" id="language-title">{{ 'SETTINGS.LANGUAGE' | translate }}</span>
       <mat-button-toggle-group
         [value]="currentLang()"
-        (change)="onLanguageChange($event.value)"
+        (change)="onLanguageChange($event.value, $event.source.buttonToggleGroup)"
         aria-labelledby="language-title">
-        <mat-button-toggle value="fr" aria-label="Français">FR</mat-button-toggle>
-        <mat-button-toggle value="en" aria-label="English">EN</mat-button-toggle>
+        <mat-button-toggle value="fr" (click)="onClick('fr')" aria-label="Français">FR</mat-button-toggle>
+        <mat-button-toggle value="en" (click)="onClick('en')" aria-label="English">EN</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
   `,
@@ -43,10 +43,18 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
 })
 export class LanguageSelectorComponent {
   private readonly store = inject(Store);
+  private readonly languages = inject(LanguageService);
 
   readonly currentLang = this.store.selectSignal(selectLanguage);
 
-  onLanguageChange(language: string): void {
-    this.store.dispatch(setLanguage({ language }));
+  /** Choosing the language already shown says that it will do: no change, but no more message. */
+  onClick(language: string): void {
+    if (language === this.currentLang()) this.languages.choose(language);
+  }
+
+  onLanguageChange(language: string, group: MatButtonToggleGroup): void {
+    // Shows the language of the page: the new one is only selected once it is there
+    group.value = this.currentLang();
+    this.languages.choose(language);
   }
 }
