@@ -275,7 +275,8 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    // Not a tiny duration: inherited colours would then change one level of the page per frame
+    transition: none !important;
   }
 }
 
