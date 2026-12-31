@@ -83,7 +83,7 @@ interface Suggestions {
         #auto="matAutocomplete"
         [displayWith]="displayStation"
         [autoActiveFirstOption]="true"
-        (optionSelected)="onStationSelected($event.option.value)"
+        (optionSelected)="onOptionSelected($event.option.value)"
         (closed)="onLeave()">
         @for (station of suggestions().stations; track station.id) {
           <mat-option [value]="station">
@@ -99,6 +99,9 @@ interface Suggestions {
         }
         @if (suggestions().message; as message) {
           <mat-option disabled class="suggestion-message">{{ message | translate }}</mat-option>
+          @if (message === 'SEARCH.FAILED') {
+            <mat-option [value]="field.value"><mat-icon>refresh</mat-icon>{{ 'ERRORS.RETRY' | translate }}</mat-option>
+          }
         }
       </mat-autocomplete>
       @if (unresolved()) {
@@ -170,7 +173,15 @@ export class StationAutocompleteComponent {
     });
   }
 
-  onStationSelected(station: Station): void {
+  /** A station or, to try a failed search again, the text typed. */
+  onOptionSelected(choice: Station | string): void {
+    if (typeof choice !== 'string') return this.onStationSelected(choice);
+    this.query$.next(choice);
+    // Material closes the list after any choice
+    setTimeout(() => this.trigger().openPanel());
+  }
+
+  private onStationSelected(station: Station): void {
     this.chosen = station;
     this.searchControl.setValue(station.name);
     this.unresolved.set(false);

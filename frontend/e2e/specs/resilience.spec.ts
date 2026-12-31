@@ -145,19 +145,95 @@ test('has the same texts in both languages', async ({ request }) => {
   expect(en.sort()).toEqual(fr.sort());
 });
 
-test('asks the engine once more by itself when no answer came, but not after an error', async ({ page }) => {
-  let asked = 0;
-  await page.route('**/api/route', (route) => (++asked === 1 ? route.abort('internetdisconnected') : route.continue()));
+const departure = (page: Page) => page.getByRole('combobox', { name: 'Station de départ' });
+const RETRY_MS = 1000;
+
+/** Leaves the first requests to this address without an answer, then lets the others through. */
+async function cut(page: Page, url: string, times: number): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route(url, (route) => {
+    asked.push(route.request().url());
+    return asked.length > times ? route.continue() : route.abort('internetdisconnected');
+  });
+  return asked;
+}
+
+test('asks the engine once more by itself when no answer came', async ({ page }) => {
+  const asked = await cut(page, '**/api/route', 1);
   await page.goto(LINK);
   await expect(trip(page)).toContainText('Ligne 14');
-  expect(asked).toBe(2);
-
-  asked = 0;
-  await page.unroute('**/api/route');
-  await page.route('**/api/route', (route) => { asked++; return route.fulfill({ status: 503, body: '' }); });
-  await page.reload();
-  await expect(trip(page)).toContainText('Le service ne répond pas correctement');
-  // Longer than the pause before a second request
-  await page.waitForTimeout(1000);
-  expect(asked).toBe(1);
+  expect(asked).toHaveLength(2);
 });
+
+test('says so when the engine stays silent twice, and tries again when asked', async ({ page }) => {
+  const asked = await cut(page, '**/api/route', 2);
+  await page.goto(LINK);
+  await expect(trip(page)).toContainText('Impossible de joindre le service');
+  await page.waitForTimeout(RETRY_MS + 500);
+  expect(asked).toHaveLength(2);
+  await trip(page).getByRole('button', { name: 'Réessayer' }).click();
+  await expect(trip(page)).toContainText('Ligne 14');
+});
+
+for (const status of [404, 503]) {
+  test(`does not ask again when the server answers ${status}`, async ({ page }) => {
+    let asked = 0;
+    await page.route('**/api/route', (route) => { asked++; return route.fulfill({ status, body: '' }); });
+    await page.goto(LINK);
+    await expect(trip(page)).toContainText('Le service ne répond pas correctement');
+    await page.waitForTimeout(RETRY_MS + 500);
+    expect(asked).toBe(1);
+  });
+}
+
+test('does not ask again for a journey closed in the meantime', async ({ page }) => {
+  const asked = await cut(page, '**/api/route', 1);
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/route'));
+  await page.goto(LINK);
+  await failed;
+  await page.getByRole('button', { name: 'Fermer le trajet' }).click();
+  await page.waitForTimeout(RETRY_MS + 500);
+  expect(asked).toHaveLength(1);
+  await expect(trip(page)).toHaveCount(0);
+});
+
+test('searches a station once more by itself, unless something else is typed', async ({ page }) => {
+  await page.goto('./');
+  let asked = await cut(page, '**/api/stations/search**', 1);
+  await departure(page).fill('nation');
+  await expect(page.getByRole('option', { disabled: false })).toHaveCount(3);
+  expect(asked).toHaveLength(2);
+
+  await page.unroute('**/api/stations/search**');
+  asked = await cut(page, '**/api/stations/search**', 1);
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().includes('/search'));
+  await departure(page).fill('opera');
+  await failed;
+  await departure(page).fill('bastille');
+  await expect(page.getByRole('option', { disabled: false })).toHaveText(/Bastille/);
+  await page.waitForTimeout(RETRY_MS + 500);
+  expect(asked.map((url) => new URL(url).searchParams.get('q'))).toEqual(['opera', 'bastille']);
+});
+
+for (const how of ['touch', 'keyboard'] as const) {
+  test(`offers to search a station again after two silences, by ${how}`, async ({ page }) => {
+    await page.goto('./');
+    await cut(page, '**/api/stations/search**', 2);
+    await departure(page).fill('nation');
+    const retry = page.getByRole('option', { name: 'Réessayer' });
+    await expect(retry).toBeVisible();
+    await expect(page.getByRole('option', { disabled: true })).toHaveText('Recherche indisponible. Réessayez dans un instant.');
+    expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (how === 'touch') {
+      await retry.click();
+    } else {
+      await expect(retry).toHaveClass(/mat-mdc-option-active/);
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.getByRole('option', { disabled: false })).toHaveCount(3);
+    await expect(departure(page)).toBeFocused();
+    await expect(departure(page)).toHaveValue('nation');
+    await page.getByRole('option').first().click();
+    await expect(departure(page)).toHaveValue('Nation');
+  });
+}
