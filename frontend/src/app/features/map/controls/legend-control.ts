@@ -3,6 +3,8 @@ import * as L from 'leaflet';
 export interface LegendEntry {
   readonly label: string;
   readonly color: string;
+  /** Dash pattern, empty for a solid line. Given when colours alone are not enough. */
+  readonly dash?: string;
 }
 
 /**
@@ -31,9 +33,14 @@ export class LegendControl extends L.Control {
     this.container.innerHTML = '';
     L.DomUtil.create('summary', 'cm-legend-header', this.container).textContent = title;
     const list = L.DomUtil.create('ul', 'cm-legend-body', this.container);
-    for (const { label, color } of entries) {
+    for (const { label, color, dash } of entries) {
       const item = L.DomUtil.create('li', 'cm-legend-item', list);
-      L.DomUtil.create('span', 'cm-legend-color', item).style.backgroundColor = color;
+      if (dash === undefined) {
+        L.DomUtil.create('span', 'cm-legend-color', item).style.backgroundColor = color;
+      } else {
+        item.innerHTML =
+          `<svg width="36" height="6" aria-hidden="true"><line x2="36" y1="3" y2="3" stroke="${color}" stroke-width="5" stroke-dasharray="${dash}"/></svg>`;
+      }
       L.DomUtil.create('span', 'cm-legend-label', item).textContent = label;
     }
   }

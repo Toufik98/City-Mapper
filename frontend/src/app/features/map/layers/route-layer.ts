@@ -2,8 +2,12 @@ import * as L from 'leaflet';
 import { SegmentStation } from '../../../core/models/segment.model';
 import { ItineraryStep } from '../../../core/utils/itinerary';
 import { AccessibilityService } from '../../../core/services/accessibility.service';
+import { lineNumberMarker } from './line-number';
 
 const TRACE_MS = 4000;
+
+/** Where a name stands from its point. */
+type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /**
  * Route overlay: each ride in its line color, changes highlighted, and a dot that travels the
@@ -12,6 +16,9 @@ const TRACE_MS = 4000;
 export class RouteLayer {
   private readonly layerGroup = L.featureGroup();
   private animationFrame: number | null = null;
+  /** By importance: when two names overlap, the first one stays. */
+  private labels: { label: L.Tooltip; directions: (Side)[] }[] = [];
+  private map: L.Map | null = null;
 
   constructor(private readonly accessibility: AccessibilityService) {}
 
@@ -36,14 +43,22 @@ export class RouteLayer {
       if (step.kind === 'ride') {
         // The outline keeps yellow readable on a light background and purple on a dark one.
         L.polyline(points, { className: 'cm-route-outline', weight: 10, interactive: false }).addTo(this.layerGroup);
+        const dashArray = this.accessibility.getDashPattern(step.lineId);
+        // Between the dashes, white rather than the dark outline
+        if (dashArray) L.polyline(points, { color: '#FFFFFF', lineCap: 'butt', weight: 6, interactive: false }).addTo(this.layerGroup);
         L.polyline(points, {
           color: this.accessibility.getLineColor(step.lineId),
-          dashArray: this.accessibility.getDashPattern(step.lineId) || undefined,
+          dashArray: dashArray || undefined,
           lineCap: 'butt',
           weight: 6,
           interactive: false,
         }).addTo(this.layerGroup);
         stops.push(...points);
+        if (this.accessibility.isAccessibilityMode) {
+          const [from, to] = points.slice(Math.floor((points.length - 1) / 2));
+          const middle: L.LatLngTuple = [(from.lat + to.lat) / 2, (from.lng + to.lng) / 2];
+          lineNumberMarker(middle, step.lineId, this.accessibility, 'on-route').addTo(this.layerGroup);
+        }
       } else {
         if (step.onFoot) {
           L.polyline(points, { className: 'cm-route-outline', dashArray: '2 8', weight: 4, interactive: false }).addTo(this.layerGroup);
@@ -56,10 +71,38 @@ export class RouteLayer {
     for (const stop of stops) {
       L.circleMarker(stop, { radius: 3, fillColor: '#FFFFFF', color: '#333333', weight: 1, fillOpacity: 1, interactive: false }).addTo(this.layerGroup);
     }
-    changes.forEach(([at, name]) => this.addMarker(at, '#FFFFFF', '#333333', name));
-    this.addMarker(path[0], '#00853E', '#FFFFFF', labels.departure);
-    this.addMarker(path[path.length - 1], '#C62828', '#FFFFFF', labels.arrival);
+    // Changes are named below, the ends above: fewer names meet
+    const named = changes.map(([at, name]) => this.addMarker(at, '#FFFFFF', '#333333', name, 'bottom'));
+    const departure = this.addMarker(path[0], '#00853E', '#FFFFFF', labels.departure, 'top');
+    const arrival = this.addMarker(path[path.length - 1], '#C62828', '#FFFFFF', labels.arrival, 'top');
+    this.labels = [
+      { label: departure, directions: ['top'] },
+      { label: arrival, directions: ['top'] },
+      ...named.map((label) => ({ label, directions: ['bottom', 'top', 'left', 'right'] as Side[] })),
+    ];
+    this.declutter();
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) this.trace(path);
+  }
+
+  /**
+   * Keeps names off each other and off the controls: below its point, else on another side, else hidden.
+   * The panel gives them all.
+   */
+  declutter(): void {
+    const controls = this.map?.getContainer().querySelectorAll('.leaflet-control-zoom, .cm-legend-control') ?? [];
+    const taken = [...controls].map((control) => control.getBoundingClientRect());
+    for (const { label, directions } of this.labels) {
+      const free = directions.some((direction) => {
+        label.options.direction = direction;
+        label.options.offset = labelOffset(direction);
+        label.update();
+        const box = label.getElement()!.getBoundingClientRect();
+        if (taken.some((t) => box.left < t.right && t.left < box.right && box.top < t.bottom && t.top < box.bottom)) return false;
+        taken.push(box);
+        return true;
+      });
+      label.getElement()!.style.visibility = free ? '' : 'hidden';
+    }
   }
 
   /**
@@ -71,6 +114,8 @@ export class RouteLayer {
   }
 
   addTo(map: L.Map): void {
+    this.map = map;
+    map.on('moveend', () => this.declutter());
     this.layerGroup.addTo(map);
   }
 
@@ -78,12 +123,14 @@ export class RouteLayer {
     if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
     this.animationFrame = null;
     this.layerGroup.clearLayers();
+    this.labels = [];
   }
 
-  private addMarker(at: L.LatLng, fillColor: string, color: string, label: string): void {
-    L.circleMarker(at, { radius: 8, fillColor, color, weight: 3, fillOpacity: 1, interactive: false })
-      .bindTooltip(label, { direction: 'top', permanent: true, offset: L.point(0, -8) })
+  private addMarker(at: L.LatLng, fillColor: string, color: string, label: string, direction: Side): L.Tooltip {
+    const marker = L.circleMarker(at, { radius: 8, fillColor, color, weight: 3, fillOpacity: 1, interactive: false })
+      .bindTooltip(label, { direction, permanent: true, offset: labelOffset(direction) })
       .addTo(this.layerGroup);
+    return marker.getTooltip()!;
   }
 
   private trace(path: L.LatLng[]): void {
@@ -108,6 +155,10 @@ export class RouteLayer {
     };
     this.animationFrame = requestAnimationFrame(step);
   }
+}
+
+function labelOffset(direction: Side): L.Point {
+  return { top: L.point(0, -8), bottom: L.point(0, 8), left: L.point(-8, 0), right: L.point(8, 0) }[direction];
 }
 
 function toLatLng(station: SegmentStation): L.LatLng {

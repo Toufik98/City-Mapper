@@ -1,7 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
 import { AccessibilityService } from '../../core/services/accessibility.service';
 import { TranslateModule } from '@ngx-translate/core';
-import { lineLabel } from '../../core/utils/metro-line';
+import { lineLabel, lineNumber } from '../../core/utils/metro-line';
 
 /**
  * Colored circle badge displaying a metro line number.
@@ -55,7 +55,7 @@ export class MetroLineBadgeComponent {
   readonly lineLabel = lineLabel;
 
   get displayId(): string {
-    return this.lineId.replace('B', 'b');
+    return lineNumber(this.lineId);
   }
 
   get backgroundColor(): string {

@@ -4,6 +4,8 @@ import { AccessibilityService } from '../../../core/services/accessibility.servi
 
 /** Half of a 44 px target, the smallest comfortable size for a finger. */
 const REACH_PX = 22;
+/** A mouse is more precise. */
+const POINTER_PX = 10;
 
 /**
  * Leaflet layer with one marker per station: its line color, or white where lines meet.
@@ -11,6 +13,8 @@ const REACH_PX = 22;
 export class StationLayer {
   private readonly layerGroup = L.featureGroup();
   private stations: Station[] = [];
+  private describe: (station: Station) => string = () => '';
+  private readonly tooltip = L.tooltip({ direction: 'top', offset: L.point(0, -8) });
 
   constructor(private readonly accessibility: AccessibilityService) {}
 
@@ -19,20 +23,22 @@ export class StationLayer {
    */
   setStations(stations: Station[], describe: (station: Station) => string): void {
     this.layerGroup.clearLayers();
+    this.describe = describe;
     this.stations = stations.filter((s) => s.latitude !== null && s.longitude !== null);
 
     for (const station of this.stations) {
       const meeting = station.lines.length > 1;
       L.circleMarker([station.latitude!, station.longitude!], {
+        className: 'cm-station',
         radius: 5,
         fillColor: meeting ? '#FFFFFF' : this.accessibility.getLineColor(station.lineId),
         color: meeting ? '#333333' : '#FFFFFF',
         weight: 1.5,
         opacity: 1,
         fillOpacity: 1,
-      })
-        .bindTooltip(describe(station), { direction: 'top', offset: L.point(0, -8) })
-        .addTo(this.layerGroup);
+        // The map finds the station itself: Leaflet would make 302 nameless stops for the Tab key
+        interactive: false,
+      }).addTo(this.layerGroup);
     }
   }
 
@@ -42,9 +48,8 @@ export class StationLayer {
   }
 
   /** The station closest to a point of the map, if within a finger's reach. */
-  nearest(map: L.Map, point: L.Point): Station | null {
+  nearest(map: L.Map, point: L.Point, reach = REACH_PX): Station | null {
     let best: Station | null = null;
-    let reach = REACH_PX;
     for (const station of this.stations) {
       const distance = map
         .latLngToContainerPoint([station.latitude!, station.longitude!])
@@ -59,5 +64,14 @@ export class StationLayer {
 
   addTo(map: L.Map): void {
     this.layerGroup.addTo(map);
+    map.on('mousemove', ({ containerPoint }) => this.point(map, this.nearest(map, containerPoint, POINTER_PX)));
+    map.on('mouseout', () => this.point(map, null));
+  }
+
+  /** Names the station under the pointer. */
+  private point(map: L.Map, station: Station | null): void {
+    map.getContainer().style.cursor = station ? 'pointer' : '';
+    if (!station) this.tooltip.remove();
+    else this.tooltip.setLatLng([station.latitude!, station.longitude!]).setContent(this.describe(station)).addTo(map);
   }
 }

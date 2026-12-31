@@ -23,7 +23,7 @@ import { LineLayer } from './layers/line-layer';
 import { RouteLayer } from './layers/route-layer';
 import { StationLayer } from './layers/station-layer';
 import { selectDeparture, selectItinerary } from '../../store/route/route.selectors';
-import { selectConnections, selectStationGroups } from '../../store/station/station.selectors';
+import { selectStationGroups, selectTracks } from '../../store/station/station.selectors';
 import { setMapZoom } from '../../store/ui/ui.actions';
 import { selectSidebarOpen } from '../../store/ui/ui.selectors';
 
@@ -86,6 +86,17 @@ const PANEL_WIDTH = 412;
       flex-shrink: 0;
     }
 
+    :host ::ng-deep .cm-line-number span {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
     :host ::ng-deep .cm-route-outline {
       stroke: var(--cm-on-surface);
     }
@@ -99,7 +110,7 @@ export class MapComponent implements OnDestroy {
   private readonly trip = inject(TripService);
 
   private readonly stations = this.store.selectSignal(selectStationGroups);
-  private readonly tracks = this.store.selectSignal(selectConnections);
+  private readonly tracks = this.store.selectSignal(selectTracks);
   private readonly steps = this.store.selectSignal(selectItinerary);
   private readonly departure = this.store.selectSignal(selectDeparture);
   private readonly sidebarOpen = this.store.selectSignal(selectSidebarOpen);
@@ -188,6 +199,8 @@ export class MapComponent implements OnDestroy {
     this.lineLayer.addTo(map);
     this.stationLayer.addTo(map);
     this.routeLayer.addTo(map);
+    // Its texts are in the panel; the drawing has nothing to read out
+    for (const pane of ['overlayPane', 'markerPane', 'tooltipPane']) map.getPane(pane)!.ariaHidden = 'true';
     this.legend.addTo(map);
 
     map.on('zoomend', () => {
@@ -213,10 +226,10 @@ export class MapComponent implements OnDestroy {
     const wide = window.matchMedia('(min-width: 769px)').matches;
     const behindPanel = panelShown && wide;
     this.map()?.fitBounds(bounds, {
-      // A route needs room for its labels, and to stay clear of the legend: open on the right of
-      // wide screens, folded at the bottom of narrow ones
+      // A route needs room for its labels, and to stay clear of the controls: on the right of wide
+      // screens, in the corners of narrow ones
       paddingTopLeft: [(behindPanel ? PANEL_WIDTH : 0) + (route ? 40 : 12), route ? 48 : 12],
-      paddingBottomRight: !route ? [12, 12] : wide ? [190, 32] : [40, 84],
+      paddingBottomRight: !route ? [12, 12] : wide ? [190, 48] : [84, 84],
       animate: false,
     });
   }
@@ -239,7 +252,11 @@ export class MapComponent implements OnDestroy {
       this.translate.instant('MAP.LEGEND'),
       Object.keys(METRO_LINE_COLORS)
         .sort(compareLines)
-        .map((line) => ({ label: this.lineText(line), color: this.accessibility.getLineColor(line) })),
+        .map((line) => ({
+          label: this.lineText(line),
+          color: this.accessibility.getLineColor(line),
+          dash: this.accessibility.isAccessibilityMode ? this.accessibility.getDashPattern(line) : undefined,
+        })),
     );
   }
 

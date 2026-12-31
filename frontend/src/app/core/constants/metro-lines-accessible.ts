@@ -42,5 +42,5 @@ export const METRO_LINE_DASH_PATTERNS: Record<string, string> = {
   '11':   '5 5',         // Short dash
   '12':   '15 5 5 5',    // Dash-dot
   '13':   '2 4',         // Dotted
-  '14':   '',            // Solid
+  '14':   '2 4',         // Dotted
 };
