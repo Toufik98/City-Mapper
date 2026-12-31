@@ -125,6 +125,10 @@ void RouteController::computeRoute(
     if (json_body->isMember("algorithm")) {
         algorithm = (*json_body)["algorithm"].asString();
     }
+    // Unknown names run A*: they must also share its cache entry.
+    if (algorithm != "dijkstra") {
+        algorithm = "a_star";
+    }
 
     // Validate station IDs
     if (!g_graph->has_station(from_id)) {
@@ -147,9 +151,13 @@ void RouteController::computeRoute(
         return;
     }
 
+    // An ID designates its whole station: the traveller picks the right platform on site.
+    const auto starts = g_graph->platforms_of(from_id);
+    const auto ends = g_graph->platforms_of(to_id);
+
     // Check cache first
     if (g_route_cache) {
-        auto cached = g_route_cache->get(from_id, to_id, algorithm);
+        auto cached = g_route_cache->get(starts.front(), ends.front(), algorithm);
         if (cached.has_value()) {
             auto json = route_result_to_json(cached.value(), 0.0);
             json["cached"] = true;
@@ -163,7 +171,7 @@ void RouteController::computeRoute(
     auto pathfinder = create_pathfinder(algorithm);
 
     auto start_time = std::chrono::high_resolution_clock::now();
-    auto result = pathfinder->compute(*g_graph, from_id, to_id);
+    auto result = pathfinder->compute(*g_graph, starts, ends);
     auto end_time = std::chrono::high_resolution_clock::now();
 
     double computation_ms = std::chrono::duration<double, std::milli>(
@@ -171,7 +179,7 @@ void RouteController::computeRoute(
 
     // Cache the result
     if (g_route_cache && result.found) {
-        g_route_cache->put(from_id, to_id, algorithm, result);
+        g_route_cache->put(starts.front(), ends.front(), algorithm, result);
     }
 
     auto json = route_result_to_json(result, computation_ms);

@@ -24,12 +24,13 @@ class Dijkstra : public IPathfinder {
 public:
     /// @brief Computes shortest path using optimized Dijkstra.
     /// @param graph The transit graph.
-    /// @param start Source station ID.
-    /// @param end Destination station ID.
+    /// @param starts Platforms of the departure station.
+    /// @param ends Platforms of the arrival station.
     /// @return RouteResult with the shortest path. `found` is false if no path exists.
     [[nodiscard]] RouteResult compute(const Graph& graph,
-                                      uint64_t start,
-                                      uint64_t end) override;
+                                      const std::vector<uint64_t>& starts,
+                                      const std::vector<uint64_t>& ends) override;
+    using IPathfinder::compute;
 
     /// @brief Returns "Dijkstra".
     [[nodiscard]] std::string name() const override { return "Dijkstra"; }

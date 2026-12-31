@@ -152,10 +152,37 @@ inline std::string& trim(std::string& s) {
     return result;
 }
 
-/// @brief Normalizes a string for search: removes diacritics and lowercases.
+/// @brief Form used to compare names: no accents, case, hyphens, apostrophes or brackets.
+/// @details "st" and "ste" followed by another word stand for "saint" and "sainte". A trailing
+/// "st" is left alone: it may be the beginning of "Stalingrad".
 [[nodiscard]] inline std::string normalize_for_search(const std::string& input) {
-    return to_lower(remove_diacritics(input));
+    const std::string lower = to_lower(remove_diacritics(input));
+    std::string result;
+    std::string word;
+    const auto flush = [&](bool last) {
+        if (word.empty()) return;
+        if (!last && word == "st") word = "saint";
+        if (!last && word == "ste") word = "sainte";
+        if (!result.empty()) result += ' ';
+        result += word;
+        word.clear();
+    };
+    for (size_t i = 0; i < lower.size(); ++i) {
+        const auto byte = static_cast<unsigned char>(lower[i]);
+        if (lower.compare(i, 3, "\xE2\x80\x99") == 0) {  // Typographic apostrophe
+            flush(false);
+            i += 2;
+        } else if (byte < 0x80 && !std::isalnum(byte)) {
+            // A separator with nothing after it does not end a word being typed.
+            const bool more = std::any_of(lower.begin() + static_cast<std::ptrdiff_t>(i), lower.end(),
+                                          [](unsigned char c) { return c >= 0x80 || std::isalnum(c); });
+            flush(!more);
+        } else {
+            word += lower[i];
+        }
+    }
+    flush(true);
+    return result;
 }
 
 }  // namespace city_mapper
-

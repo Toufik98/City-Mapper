@@ -98,7 +98,7 @@ GET /api/stations/search?q={query}&limit={limit}
 
 | Parameter | Type   | Required | Default | Description                     |
 |-----------|--------|----------|---------|---------------------------------|
-| `q`       | string | yes      | —       | Search query (case-insensitive) |
+| `q`       | string | yes      | —       | Search query; case, accents and punctuation are ignored, `st` means `saint` |
 | `limit`   | int    | no       | 10      | Max results (1–100)             |
 
 **Response** `200 OK`:
@@ -125,6 +125,8 @@ GET /api/stations/search?q={query}&limit={limit}
 POST /api/route
 Content-Type: application/json
 ```
+
+`from_id` and `to_id` can be any platform of a station. The route is computed between whole stations: it leaves from the best platform and arrives at the closest one, so the IDs in the first and last segments may differ from the request.
 
 **Request Body**:
 ```json

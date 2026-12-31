@@ -7,6 +7,7 @@ find_package(GTest REQUIRED)
 # ──────────────────────────────────────────────
 set(TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_compile_definitions(TEST_DATA_DIR="${TEST_DATA_DIR}")
+add_compile_definitions(NETWORK_DATA_DIR="${CMAKE_SOURCE_DIR}/../data")
 
 # ──────────────────────────────────────────────
 # Unit tests
@@ -18,6 +19,7 @@ add_executable(city_mapper_tests
     unit/LRUCacheTest.cpp
     unit/CSVParserTest.cpp
     unit/HaversineTest.cpp
+    unit/StationToStationTest.cpp
 )
 
 target_include_directories(city_mapper_tests PRIVATE

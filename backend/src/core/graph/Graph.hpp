@@ -57,6 +57,11 @@ public:
     /// @return Vector of weighted edges. Empty vector if station has no connections.
     [[nodiscard]] const std::vector<WeightedEdge>& get_neighbors(uint64_t station_id) const;
 
+    /// @brief Every platform sharing the name of this one, sorted by ID; empty if unknown.
+    /// @details The network has one entry per line and direction. Platforms with the same name
+    /// are always linked by transfers, so together they form the station a traveller knows.
+    [[nodiscard]] std::vector<uint64_t> platforms_of(uint64_t id) const;
+
     /// @brief Checks whether a station exists in the graph.
     [[nodiscard]] bool has_station(uint64_t id) const noexcept;
 

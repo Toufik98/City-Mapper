@@ -45,6 +45,21 @@ const std::vector<WeightedEdge>& Graph::get_neighbors(uint64_t station_id) const
     return EMPTY_NEIGHBORS;
 }
 
+std::vector<uint64_t> Graph::platforms_of(uint64_t id) const {
+    std::vector<uint64_t> platforms;
+    const auto station = stations_.find(id);
+    if (station == stations_.end()) {
+        return platforms;
+    }
+    for (const auto& [other_id, other] : stations_) {
+        if (other.name == station->second.name) {
+            platforms.push_back(other_id);
+        }
+    }
+    std::sort(platforms.begin(), platforms.end());
+    return platforms;
+}
+
 bool Graph::has_station(uint64_t id) const noexcept {
     return stations_.count(id) > 0;
 }
@@ -72,6 +87,9 @@ std::vector<SearchResult> Graph::search_stations(const std::string& query, size_
 
     // Normalize query: strip diacritics + lowercase
     const std::string norm_query = normalize_for_search(query);
+    if (norm_query.empty()) {
+        return {};
+    }
 
     // Intermediate: scored match keyed by normalized station name
     struct ScoredMatch {
