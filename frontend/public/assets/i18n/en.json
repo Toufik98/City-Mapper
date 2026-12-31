@@ -28,7 +28,7 @@
     "TITLE": "Your route",
     "CLOSE": "Close the route",
     "FOUND": "Route found from {{from}} to {{to}}, theoretical duration: {{duration}}.",
-    "THEORETICAL": "in theory",
+    "THEORETICAL": "in theory, waiting excluded",
     "ON_FOOT": "On foot all the way",
     "DIRECT": "No change",
     "ONE_CHANGE": "1 change",
@@ -39,11 +39,13 @@
     "STOP": "1 stop",
     "STOPS": "{{count}} stops",
     "CHANGE": "Change at {{station}}",
-    "CHANGE_ON_FOOT": "Walk to {{station}}",
-    "CHANGE_DIRECTION": "Change direction at {{station}}",
-    "NOTE": "Computed from fixed travel times. Waiting on the platform, timetables and disruptions are not included.",
+    "NOTE": "Computed from fixed travel times. Waiting on the platform, timetables, disruptions and the time to change direction are not included.",
     "ALGORITHM": "Algorithm: {{name}}",
-    "COMPUTATION_TIME": "computed in {{time}} ms"
+    "COMPUTATION_TIME": "computed in {{time}} ms",
+    "ONE_REVERSAL": "1 change of direction",
+    "REVERSALS": "{{count}} changes of direction",
+    "REVERSAL": "Change direction at {{station}}",
+    "WALK": "Walk to {{station}}"
   },
   "MAP": {
     "LABEL": "Metro map. The search and the route details give the same information as text.",
@@ -86,7 +88,7 @@
     "COPY_FAILED": "Could not copy. Here is the link: {{url}}"
   },
   "CREDITS": {
-    "NETWORK": "Theoretical, frozen network, not real time. Extensions opened since December 2020 (lines 4, 11, 12 and 14) are missing.",
-    "DATA": "Data: RATP and Île-de-France Mobilités. Map drawn with Leaflet from that data."
+    "NETWORK": "Network as it was before {{date}}. Theoretical durations, not real time.",
+    "DATA": "Data: RATP and Île-de-France Mobilités. Base map: IGN."
   }
 }

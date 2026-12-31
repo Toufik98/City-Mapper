@@ -15,7 +15,7 @@
     "SWAP": "Inverser départ et arrivée",
     "VOICE_INPUT": "Recherche vocale",
     "VOICE_LISTENING": "Écoute en cours…",
-    "CLEAR_FIELD": "Effacer : {{field}}",
+    "CLEAR_FIELD": "Effacer : {{field}}",
     "SEARCHING": "Recherche…",
     "NO_RESULTS": "Aucune station trouvée",
     "FAILED": "Recherche indisponible. Réessayez dans un instant.",
@@ -27,8 +27,8 @@
   "ROUTE": {
     "TITLE": "Votre trajet",
     "CLOSE": "Fermer le trajet",
-    "FOUND": "Trajet trouvé de {{from}} à {{to}}, durée théorique : {{duration}}.",
-    "THEORETICAL": "en théorie",
+    "FOUND": "Trajet trouvé de {{from}} à {{to}}, durée théorique : {{duration}}.",
+    "THEORETICAL": "en théorie, hors attente",
     "ON_FOOT": "Entièrement à pied",
     "DIRECT": "Sans correspondance",
     "ONE_CHANGE": "1 correspondance",
@@ -39,11 +39,13 @@
     "STOP": "1 arrêt",
     "STOPS": "{{count}} arrêts",
     "CHANGE": "Correspondance à {{station}}",
-    "CHANGE_ON_FOOT": "À pied jusqu'à {{station}}",
-    "CHANGE_DIRECTION": "Changement de direction à {{station}}",
-    "NOTE": "Durée calculée avec des temps de parcours fixes. Elle ne compte ni l'attente sur le quai, ni les horaires, ni les incidents.",
-    "ALGORITHM": "Algorithme : {{name}}",
-    "COMPUTATION_TIME": "calculé en {{time}} ms"
+    "NOTE": "Durée calculée avec des temps de parcours fixes. Elle ne compte ni l'attente sur le quai, ni les horaires, ni les incidents, ni le temps de changer de sens.",
+    "ALGORITHM": "Algorithme : {{name}}",
+    "COMPUTATION_TIME": "calculé en {{time}} ms",
+    "ONE_REVERSAL": "1 changement de sens",
+    "REVERSALS": "{{count}} changements de sens",
+    "REVERSAL": "Changer de sens à {{station}}",
+    "WALK": "À pied jusqu'à {{station}}"
   },
   "MAP": {
     "LABEL": "Carte du métro. La recherche et le détail du trajet donnent les mêmes informations en texte.",
@@ -83,10 +85,10 @@
   "SHARE": {
     "SHARE_ROUTE": "Partager le trajet",
     "COPIED": "Lien du trajet copié",
-    "COPY_FAILED": "Copie impossible. Voici le lien : {{url}}"
+    "COPY_FAILED": "Copie impossible. Voici le lien : {{url}}"
   },
   "CREDITS": {
-    "NETWORK": "Réseau théorique et figé, pas de temps réel. Les prolongements ouverts depuis décembre 2020 (lignes 4, 11, 12 et 14) n'y figurent pas.",
-    "DATA": "Données : RATP et Île-de-France Mobilités. Carte dessinée avec Leaflet à partir de ces données."
+    "NETWORK": "Réseau antérieur à {{date}}. Durées théoriques, pas de temps réel.",
+    "DATA": "Données : RATP et Île-de-France Mobilités. Fond de carte : IGN."
   }
 }

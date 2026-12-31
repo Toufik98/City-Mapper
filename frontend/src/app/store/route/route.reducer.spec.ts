@@ -16,6 +16,8 @@ const mockStation = (id: number, name: string) => ({
 const mockRoute = {
   segments: [],
   totalDurationSeconds: 600,
+  totalTransfers: 1,
+  totalReversals: 0,
   algorithm: 'A*',
   computationTimeMs: 5,
 };

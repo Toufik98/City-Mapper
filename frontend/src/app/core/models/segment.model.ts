@@ -3,8 +3,12 @@
  */
 export enum ConnectionType {
   RIDE = 'RIDE',
+  /** To another line of the same station. */
   TRANSFER = 'TRANSFER',
+  /** To another station, in the street or a corridor. */
   WALK = 'WALK',
+  /** To a train of the same line going the other way. */
+  REVERSAL = 'REVERSAL',
 }
 
 /** A platform, as the engine describes it inside a route. */
@@ -24,4 +28,6 @@ export interface RouteSegment {
   readonly toStation: SegmentStation;
   readonly durationSeconds: number;
   readonly type: ConnectionType;
+  /** Ends of the line this ride leads to. Empty for anything but a ride. */
+  readonly direction: string[];
 }

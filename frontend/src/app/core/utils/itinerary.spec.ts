@@ -1,89 +1,51 @@
-import { StationConnection } from '../models/connection.model';
 import { ConnectionType, RouteSegment, SegmentStation } from '../models/segment.model';
-import { buildItinerary, rideCount } from './itinerary';
+import { buildItinerary } from './itinerary';
 
+const { RIDE, TRANSFER, WALK, REVERSAL } = ConnectionType;
 const at = (id: number, name: string, lineId: string): SegmentStation => ({ id, name, lineId, latitude: 48.8, longitude: 2.3 });
-const hop = (fromStation: SegmentStation, toStation: SegmentStation, durationSeconds: number, type = ConnectionType.RIDE): RouteSegment =>
-  ({ fromStation, toStation, durationSeconds, type });
-const edge = (fromId: number, toId: number, lineId: string) => ({ fromId, toId, lineId }) as StationConnection;
+const hop = (type: ConnectionType, fromStation: SegmentStation, toStation: SegmentStation, durationSeconds: number, direction: string[] = []): RouteSegment =>
+  ({ type, fromStation, toStation, durationSeconds, direction });
 
-const chatelet14 = at(1, 'Châtelet', '14');
-const lyon14 = at(2, 'Gare de Lyon', '14');
-const bercy14 = at(3, 'Bercy', '14');
-const lyon1 = at(4, 'Gare de Lyon', '1');
-const reuilly1 = at(5, 'Reuilly-Diderot', '1');
-const nation1 = at(6, 'Nation', '1');
-const vincennes1 = at(7, 'Château de Vincennes', '1');
-const edges = [edge(1, 2, '14'), edge(2, 3, '14'), edge(4, 5, '1'), edge(5, 6, '1'), edge(6, 7, '1')];
-const names = new Map([bercy14, vincennes1].map((s) => [s.id, s.name]));
-
+// Shapes and values below come from answers of the engine.
 describe('buildItinerary', () => {
-  it('groups consecutive stops of a line into one ride', () => {
-    const steps = buildItinerary(
-      [
-        hop(chatelet14, lyon14, 226),
-        hop(lyon14, lyon1, 240, ConnectionType.TRANSFER),
-        hop(lyon1, reuilly1, 123),
-        hop(reuilly1, nation1, 136),
-      ],
-      edges,
-      names,
-    );
-    expect(steps.map((s) => s.kind)).toEqual(['ride', 'change', 'ride']);
-    expect(steps[2]).toMatchObject({
-      lineId: '1',
-      from: { name: 'Gare de Lyon' },
-      to: { name: 'Nation' },
-      stops: [{ name: 'Reuilly-Diderot' }, { name: 'Nation' }],
-      durationSeconds: 259,
-    });
-    expect(steps[1]).toMatchObject({ durationSeconds: 240, onFoot: false, sameLine: false });
-    expect(rideCount(steps)).toBe(2);
-  });
-
-  it('takes the direction from the end of the line after the last stop', () => {
-    const [ride] = buildItinerary([hop(lyon1, reuilly1, 123)], edges, names);
-    expect(ride).toMatchObject({ directions: ['Château de Vincennes'] });
-  });
-
-  it('names every end of the line while the branches are still ahead', () => {
-    const fork = at(10, 'La Fourche', '13');
-    const clichy = at(9, 'Place de Clichy', '13');
-    const [ride] = buildItinerary(
-      [hop(clichy, fork, 90)],
-      [edge(9, 10, '13'), edge(10, 11, '13'), edge(10, 12, '13')],
-      new Map([[11, 'Saint-Denis-Université'], [12, 'Les Courtilles']]),
-    );
-    expect(ride).toMatchObject({ directions: ['Saint-Denis-Université', 'Les Courtilles'] });
-  });
-
-  it('gives no direction rather than a guess when the network is unknown', () => {
-    const [ride] = buildItinerary([hop(lyon1, reuilly1, 123)], [], new Map());
-    expect(ride).toMatchObject({ directions: [] });
-  });
-
-  // The engine labels the Saint-Augustin / Saint-Lazare corridor "RIDE".
-  it('treats a link between two lines as a change on foot, even when typed RIDE', () => {
-    const [step] = buildItinerary([hop(at(20, 'Saint-Augustin', '9'), at(21, 'Saint-Lazare', '3'), 480)], [], new Map());
-    expect(step).toMatchObject({ kind: 'change', onFoot: true, durationSeconds: 480 });
-  });
-
-  it('merges the hops of a single change', () => {
-    const steps = buildItinerary(
-      [
-        hop(at(30, 'Villiers', '2'), at(31, 'Villiers', '2'), 0, ConnectionType.TRANSFER),
-        hop(at(31, 'Villiers', '2'), at(32, 'Villiers', '3'), 72, ConnectionType.TRANSFER),
-      ],
-      [],
-      new Map(),
-    );
+  it('groups the stops of a line into one ride, headed where the last hop leads', () => {
+    const steps = buildItinerary([
+      hop(RIDE, at(1, 'Liège', '13'), at(2, 'Place de Clichy', '13'), 118, ['Asnières-Gennevilliers Les Courtilles', 'Saint-Denis-Université']),
+      hop(RIDE, at(2, 'Place de Clichy', '13'), at(3, 'La Fourche', '13'), 70, ['Asnières-Gennevilliers Les Courtilles', 'Saint-Denis-Université']),
+      hop(RIDE, at(3, 'La Fourche', '13'), at(4, 'Guy-Môquet', '13'), 145, ['Saint-Denis-Université']),
+    ]);
     expect(steps).toHaveLength(1);
-    expect(steps[0]).toMatchObject({ kind: 'change', durationSeconds: 72, sameLine: false });
+    expect(steps[0]).toMatchObject({
+      kind: 'ride',
+      lineId: '13',
+      directions: ['Saint-Denis-Université'],
+      from: { name: 'Liège' },
+      to: { name: 'Guy-Môquet' },
+      stops: [{ name: 'Place de Clichy' }, { name: 'La Fourche' }, { name: 'Guy-Môquet' }],
+      durationSeconds: 333,
+    });
   });
 
-  it('reports a change of direction on the same line', () => {
-    const [step] = buildItinerary(
-      [hop(at(40, 'La Fourche', '13'), at(41, 'La Fourche', '13'), 0, ConnectionType.TRANSFER)], [], new Map());
-    expect(step).toMatchObject({ kind: 'change', sameLine: true, onFoot: false });
+  it('merges a change with the crossing to the opposite platform', () => {
+    const steps = buildItinerary([
+      hop(TRANSFER, at(1, 'Barbès-Rochechouart', '2'), at(2, 'Barbès-Rochechouart', '4'), 91),
+      hop(TRANSFER, at(2, 'Barbès-Rochechouart', '4'), at(3, 'Barbès-Rochechouart', '4'), 0),
+    ]);
+    expect(steps).toEqual([expect.objectContaining({ kind: 'change', onFoot: false, durationSeconds: 91 })]);
+  });
+
+  it('tells a walk to another station apart from a change', () => {
+    const [step] = buildItinerary([hop(WALK, at(1, 'Saint-Augustin', '9'), at(2, 'Saint-Lazare', '14'), 140)]);
+    expect(step).toMatchObject({ kind: 'change', onFoot: true, to: { name: 'Saint-Lazare' }, durationSeconds: 140 });
+  });
+
+  it('cuts the ride when the train is left for the other direction', () => {
+    const steps = buildItinerary([
+      hop(RIDE, at(1, 'Brochant', '13'), at(2, 'La Fourche', '13'), 118, ['Châtillon Montrouge']),
+      hop(REVERSAL, at(2, 'La Fourche', '13'), at(3, 'La Fourche', '13'), 0),
+      hop(RIDE, at(3, 'La Fourche', '13'), at(4, 'Guy-Môquet', '13'), 145, ['Saint-Denis-Université']),
+    ]);
+    expect(steps.map((s) => s.kind)).toEqual(['ride', 'reversal', 'ride']);
+    expect(steps[1]).toEqual({ kind: 'reversal', at: at(3, 'La Fourche', '13') });
   });
 });

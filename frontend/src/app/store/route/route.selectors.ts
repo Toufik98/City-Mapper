@@ -1,6 +1,5 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
 import { buildItinerary } from '../../core/utils/itinerary';
-import { selectAllStations, selectTracks } from '../station/station.selectors';
 import { RouteState, routeFeatureKey } from './route.reducer';
 
 export const selectRouteState = createFeatureSelector<RouteState>(routeFeatureKey);
@@ -26,12 +25,8 @@ export const selectCurrentRoute = createSelector(
 );
 
 /** The journey as a rider lives it: one step per line, and the changes in between. */
-export const selectItinerary = createSelector(
-  selectCurrentRoute,
-  selectTracks,
-  selectAllStations,
-  (route, tracks, stations) =>
-    route ? buildItinerary(route.segments, tracks, new Map(stations.map((s) => [s.id, s.name]))) : []
+export const selectItinerary = createSelector(selectCurrentRoute, (route) =>
+  route ? buildItinerary(route.segments) : []
 );
 
 export const selectRouteLoading = createSelector(

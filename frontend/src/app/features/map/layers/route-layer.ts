@@ -26,6 +26,10 @@ export class RouteLayer {
     const stops: L.LatLng[] = [];
 
     for (const step of steps) {
+      if (step.kind === 'reversal') {
+        changes.push([toLatLng(step.at), step.at.name]);
+        continue;
+      }
       const points = (step.kind === 'ride' ? [step.from, ...step.stops] : [step.from, step.to]).map(toLatLng);
       path.push(...points);
 

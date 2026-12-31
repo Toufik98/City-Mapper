@@ -10,7 +10,6 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { DurationPipe } from '../../shared/pipes/duration.pipe';
 import { ShareRouteService } from '../../core/services/share-route.service';
 import { TripService } from '../../core/services/trip.service';
-import { rideCount } from '../../core/utils/itinerary';
 import {
   selectCurrentRoute,
   selectItinerary,
@@ -64,7 +63,11 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
           <strong>{{ found.totalDurationSeconds | duration: 'compact' }}</strong>
           {{ 'ROUTE.THEORETICAL' | translate }}
         </p>
-        <p class="changes">{{ changesKey() | translate: { count: changes() } }}</p>
+        <p class="changes">
+          @for (change of changes(); track change.key) {
+            <span>{{ change.key | translate: { count: change.count } }}</span>
+          }
+        </p>
 
         <app-itinerary [steps]="steps()" />
 
@@ -123,6 +126,10 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
     .changes {
       margin-bottom: 20px;
       color: var(--cm-on-surface-variant);
+
+      span + span::before {
+        content: ' · ';
+      }
     }
 
     .note {
@@ -151,10 +158,15 @@ export class RouteDetailsComponent {
   readonly error = this.store.selectSignal(selectRouteError);
   private readonly language = this.store.selectSignal(selectLanguage);
 
-  /** Trains to change for, including on the same line. -1 when there is no train at all. */
-  readonly changes = computed(() => rideCount(this.steps()) - 1);
-  readonly changesKey = computed(
-    () => ['ROUTE.ON_FOOT', 'ROUTE.DIRECT', 'ROUTE.ONE_CHANGE'][this.changes() + 1] ?? 'ROUTE.CHANGES',
-  );
+  /** What to expect besides sitting in one train. */
+  readonly changes = computed(() => {
+    const { totalTransfers = 0, totalReversals = 0 } = this.route() ?? {};
+    if (!this.steps().some((step) => step.kind === 'ride')) return [{ key: 'ROUTE.ON_FOOT', count: 0 }];
+    const found = [
+      { key: totalTransfers === 1 ? 'ROUTE.ONE_CHANGE' : 'ROUTE.CHANGES', count: totalTransfers },
+      { key: totalReversals === 1 ? 'ROUTE.ONE_REVERSAL' : 'ROUTE.REVERSALS', count: totalReversals },
+    ].filter(({ count }) => count > 0);
+    return found.length ? found : [{ key: 'ROUTE.DIRECT', count: 0 }];
+  });
   readonly milliseconds = computed(() => new Intl.NumberFormat(this.language(), { maximumFractionDigits: 2 }));
 }

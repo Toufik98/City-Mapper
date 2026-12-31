@@ -14,6 +14,10 @@ export enum Algorithm {
 export interface Route {
   readonly segments: RouteSegment[];
   readonly totalDurationSeconds: number;
+  /** Changes of line between two trains. */
+  readonly totalTransfers: number;
+  /** Changes of direction on a same line, which also mean another train. */
+  readonly totalReversals: number;
   readonly algorithm: string;
   readonly computationTimeMs: number;
 }

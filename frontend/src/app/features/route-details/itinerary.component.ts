@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
 import { AccessibilityService } from '../../core/services/accessibility.service';
-import { ChangeStep, ItineraryStep } from '../../core/utils/itinerary';
+import { ItineraryStep } from '../../core/utils/itinerary';
 import { lineLabel } from '../../core/utils/metro-line';
 import { MetroLineBadgeComponent } from '../../shared/components/metro-line-badge.component';
 import { DurationPipe } from '../../shared/pipes/duration.pipe';
@@ -47,13 +47,16 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
             }
             <p class="stop-end"><span>{{ 'ROUTE.GET_OFF' | translate }}</span> <strong>{{ step.to.name }}</strong></p>
           </li>
+        } @else if (step.kind === 'reversal') {
+          <li class="change">
+            <mat-icon aria-hidden="true">swap_vert</mat-icon>
+            <span>{{ 'ROUTE.REVERSAL' | translate: { station: step.at.name } }}</span>
+          </li>
         } @else {
           <li class="change">
-            <mat-icon aria-hidden="true">{{ step.sameLine ? 'swap_vert' : 'directions_walk' }}</mat-icon>
-            <span>{{ changeKey(step) | translate: { station: step.to.name } }}</span>
-            @if (step.durationSeconds) {
-              <span class="step-duration">{{ step.durationSeconds | duration: 'compact' }}</span>
-            }
+            <mat-icon aria-hidden="true">directions_walk</mat-icon>
+            <span>{{ (step.onFoot ? 'ROUTE.WALK' : 'ROUTE.CHANGE') | translate: { station: step.to.name } }}</span>
+            <span class="step-duration">{{ step.durationSeconds | duration: 'compact' }}</span>
           </li>
         }
       }
@@ -172,9 +175,4 @@ export class ItineraryComponent {
   readonly steps = input.required<readonly ItineraryStep[]>();
   readonly either = computed(() => new Intl.ListFormat(this.language(), { type: 'disjunction' }));
   readonly lineLabel = lineLabel;
-
-  changeKey(step: ChangeStep): string {
-    if (step.onFoot) return 'ROUTE.CHANGE_ON_FOOT';
-    return step.sameLine ? 'ROUTE.CHANGE_DIRECTION' : 'ROUTE.CHANGE';
-  }
 }

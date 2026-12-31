@@ -18,8 +18,11 @@ interface RouteApiResponse {
     to_station: ApiStation;
     duration_seconds: number;
     type: ConnectionType;
+    direction?: string[];
   }[];
   total_duration_seconds: number;
+  total_transfers: number;
+  total_reversals: number;
   algorithm: string;
   computation_time_ms: number;
 }
@@ -44,8 +47,11 @@ export class RouteService {
             toStation: this.mapStation(s.to_station),
             durationSeconds: s.duration_seconds,
             type: s.type,
+            direction: s.direction ?? [],
           })),
           totalDurationSeconds: response.total_duration_seconds,
+          totalTransfers: response.total_transfers,
+          totalReversals: response.total_reversals,
           algorithm: response.algorithm,
           computationTimeMs: response.computation_time_ms,
         })),
