@@ -45,6 +45,7 @@
     "ONE_REVERSAL": "1 changement de sens",
     "REVERSALS": "{{count}} changements de sens",
     "REVERSAL": "Changer de sens à {{station}}",
+    "MAY_STAY_ON_BOARD": "Les données ne disent pas s'il faut changer de train.",
     "WALK": "À pied jusqu'à {{station}}"
   },
   "MAP": {

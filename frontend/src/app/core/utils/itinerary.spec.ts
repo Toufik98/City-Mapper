@@ -46,6 +46,11 @@ describe('buildItinerary', () => {
       hop(RIDE, at(3, 'La Fourche', '13'), at(4, 'Guy-Môquet', '13'), 145, ['Saint-Denis-Université']),
     ]);
     expect(steps.map((s) => s.kind)).toEqual(['ride', 'reversal', 'ride']);
-    expect(steps[1]).toEqual({ kind: 'reversal', at: at(3, 'La Fourche', '13') });
+    expect(steps[1]).toEqual({ kind: 'reversal', at: at(3, 'La Fourche', '13'), mayStayOnBoard: false });
+  });
+
+  it('does not decide whether the train is left on the loop of line 7bis', () => {
+    const [step] = buildItinerary([hop(REVERSAL, at(1, 'Pré-Saint-Gervais', '7B'), at(2, 'Pré-Saint-Gervais', '7B'), 0)]);
+    expect(step).toMatchObject({ kind: 'reversal', mayStayOnBoard: true });
   });
 });

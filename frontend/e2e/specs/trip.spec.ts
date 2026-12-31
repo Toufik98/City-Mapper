@@ -51,13 +51,15 @@ test('offers one entry per station, with its lines', async ({ page }) => {
 });
 
 test('never announces an empty result before having searched', async ({ page }) => {
+  const answer = Promise.withResolvers<void>();
   await page.route('**/api/stations/search**', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await answer.promise;
     await route.continue();
   });
   await page.goto('./');
   await field(page, 'départ').fill('nation');
   await expect(page.getByRole('option').first()).toHaveText('Recherche…');
+  answer.resolve();
   await expect(page.getByRole('option').first()).toContainText('Nation');
 });
 
@@ -160,13 +162,15 @@ for (const [path, message] of [
 
 test('shows progress, then a failure that can be retried', async ({ page }) => {
   let fail = true;
+  const answer = Promise.withResolvers<void>();
   await page.route('**/api/route', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await answer.promise;
     if (fail) await route.fulfill({ status: 502, body: '' });
     else await route.continue();
   });
   await page.goto(LINK);
   await expect(trip(page)).toContainText('Calcul du trajet…');
+  answer.resolve();
   await expect(trip(page)).toContainText('Le service ne répond pas correctement');
   fail = false;
   await trip(page).getByRole('button', { name: 'Réessayer' }).click();
@@ -219,7 +223,9 @@ test('speaks English throughout', async ({ page }) => {
 test('describes a walk between two stations', async ({ page }) => {
   await page.goto('./route/1715/1722');
   await expect(trip(page)).toContainText('Entièrement à pied');
-  await expect(trip(page)).toContainText("À pied jusqu'à Saint-Lazare");
+  await expect(trip(page)).not.toContainText('orrespondance');
+  // 140 s in the data
+  await expect(trip(page).getByRole('listitem').filter({ hasText: /À pied jusqu'à Saint-Lazare\s*2 min$/ })).toBeVisible();
 });
 
 test('describes a change of direction without making up its duration', async ({ page }) => {
@@ -228,6 +234,14 @@ test('describes a change of direction without making up its duration', async ({ 
   await expect(trip(page)).not.toContainText('correspondance');
   await expect(trip(page).getByRole('listitem').filter({ hasText: /^\S*\s*Changer de sens à La Fourche$/ })).toBeVisible();
   await expect(trip(page).getByRole('heading', { level: 3 })).toHaveText(['Ligne 13', 'Ligne 13']);
+  await expect(trip(page)).toContainText('4 min en théorie');
+  await expect(trip(page)).not.toContainText('ne disent pas');
+});
+
+test('does not claim that the train must be left on the loop of line 7bis', async ({ page }) => {
+  // Place des Fêtes to Danube, through Pré-Saint-Gervais
+  await page.goto('./route/1797/1635');
+  await expect(trip(page)).toContainText("Les données ne disent pas s'il faut changer de train.");
 });
 
 test('leaves every named point of the journey clear of the legend', async ({ page }) => {

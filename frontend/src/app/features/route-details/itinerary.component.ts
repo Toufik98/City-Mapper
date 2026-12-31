@@ -50,7 +50,12 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
         } @else if (step.kind === 'reversal') {
           <li class="change">
             <mat-icon aria-hidden="true">swap_vert</mat-icon>
-            <span>{{ 'ROUTE.REVERSAL' | translate: { station: step.at.name } }}</span>
+            <div>
+              <p>{{ 'ROUTE.REVERSAL' | translate: { station: step.at.name } }}</p>
+              @if (step.mayStayOnBoard) {
+                <p>{{ 'ROUTE.MAY_STAY_ON_BOARD' | translate }}</p>
+              }
+            </div>
           </li>
         } @else {
           <li class="change">
