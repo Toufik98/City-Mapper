@@ -27,8 +27,5 @@ export const selectStationByPlatform = createSelector(
   }
 );
 
-/** Track links within a line. The API also sends corridors between two lines. */
-export const selectTracks = createSelector(selectStationState, ({ stations, connections }) => {
-  const lineOf = new Map(stations.map((s) => [s.id, s.lineId]));
-  return connections.filter((c) => lineOf.get(c.toId) === c.lineId);
-});
+/** Track links between the platforms of a line. */
+export const selectConnections = createSelector(selectStationState, (state) => state.connections);

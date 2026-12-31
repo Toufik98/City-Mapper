@@ -23,7 +23,7 @@ import { LineLayer } from './layers/line-layer';
 import { RouteLayer } from './layers/route-layer';
 import { StationLayer } from './layers/station-layer';
 import { selectDeparture, selectItinerary } from '../../store/route/route.selectors';
-import { selectStationGroups, selectTracks } from '../../store/station/station.selectors';
+import { selectConnections, selectStationGroups } from '../../store/station/station.selectors';
 import { setMapZoom } from '../../store/ui/ui.actions';
 import { selectSidebarOpen } from '../../store/ui/ui.selectors';
 
@@ -99,7 +99,7 @@ export class MapComponent implements OnDestroy {
   private readonly trip = inject(TripService);
 
   private readonly stations = this.store.selectSignal(selectStationGroups);
-  private readonly tracks = this.store.selectSignal(selectTracks);
+  private readonly tracks = this.store.selectSignal(selectConnections);
   private readonly steps = this.store.selectSignal(selectItinerary);
   private readonly departure = this.store.selectSignal(selectDeparture);
   private readonly sidebarOpen = this.store.selectSignal(selectSidebarOpen);
@@ -170,7 +170,7 @@ export class MapComponent implements OnDestroy {
   }
 
   private initMap(): void {
-    const { center, defaultZoom, minZoom, maxZoom } = environment.map;
+    const { center, defaultZoom, minZoom, maxZoom, tileUrl, tileAttribution } = environment.map;
 
     const map = L.map(this.mapContainer().nativeElement, {
       center: [center.lat, center.lng],
@@ -183,6 +183,8 @@ export class MapComponent implements OnDestroy {
       zoomDelta: 1,
     });
 
+    // Drawn over the base map, the network stands on its own when the tiles do not come
+    L.tileLayer(tileUrl, { attribution: tileAttribution }).addTo(map);
     this.lineLayer.addTo(map);
     this.stationLayer.addTo(map);
     this.routeLayer.addTo(map);
@@ -207,11 +209,14 @@ export class MapComponent implements OnDestroy {
     const route = this.routeLayer.getBounds();
     const bounds = route ?? this.lineLayer.getBounds();
     if (!bounds) return;
-    const behindPanel = this.sidebarOpen() && window.matchMedia('(min-width: 769px)').matches;
+    const panelShown = this.sidebarOpen() || this.trip.isOpen();
+    const wide = window.matchMedia('(min-width: 769px)').matches;
+    const behindPanel = panelShown && wide;
     this.map()?.fitBounds(bounds, {
-      // A route needs room for its labels
+      // A route needs room for its labels, and to stay clear of the legend: open on the right of
+      // wide screens, folded at the bottom of narrow ones
       paddingTopLeft: [(behindPanel ? PANEL_WIDTH : 0) + (route ? 40 : 12), route ? 48 : 12],
-      paddingBottomRight: route ? [40, 32] : [12, 12],
+      paddingBottomRight: !route ? [12, 12] : wide ? [190, 32] : [40, 84],
       animate: false,
     });
   }
