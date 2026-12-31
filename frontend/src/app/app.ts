@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, OnInit, OnDestroy, afterNextRender, computed, effect, inject, Renderer2 } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, OnDestroy, afterNextRender, computed, effect, inject, Renderer2, signal } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
@@ -70,6 +70,9 @@ export class App implements OnInit, OnDestroy {
     new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(NETWORK_BEFORE),
   );
 
+  /** The language asked for could not be loaded: the previous one stays. */
+  readonly languageFailed = signal(false);
+
   showSettings = false;
 
   constructor(private translate: TranslateService) {
@@ -92,12 +95,13 @@ export class App implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.translate.setFallbackLang('en');
-
     // Subscribe to language changes
     this.store.select(selectLanguage).pipe(takeUntil(this.destroy$)).subscribe(lang => {
-      this.translate.use(lang);
-      this.renderer.setAttribute(document.documentElement, 'lang', lang);
+      this.languageFailed.set(false);
+      this.translate.use(lang).subscribe({
+        next: () => this.renderer.setAttribute(document.documentElement, 'lang', lang),
+        error: () => this.languageFailed.set(true),
+      });
     });
 
     this.store.dispatch(loadStations());
@@ -128,6 +132,10 @@ export class App implements OnInit, OnDestroy {
     if (document.activeElement !== document.body || !navigator.userActivation?.hasBeenActive) return;
     const found = targets.map((target) => this.host.nativeElement.querySelector<HTMLElement>(target)).find(Boolean);
     found?.focus({ preventScroll: true });
+  }
+
+  reload(): void {
+    location.reload();
   }
 
   toggleSettings(): void {

@@ -15,6 +15,13 @@
     </button>
   </mat-toolbar>
 
+  @if (languageFailed()) {
+    <p class="language-failed" role="alert">
+      {{ 'ERRORS.LANGUAGE' | translate }}
+      <button mat-stroked-button (click)="reload()">{{ 'ERRORS.RELOAD' | translate }}</button>
+    </p>
+  }
+
   <!-- Read out by screen readers whenever a journey is computed -->
   <p class="visually-hidden" role="status">
     @if (loading()) {

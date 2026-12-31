@@ -12,6 +12,29 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
+  <!-- Removed by main.ts once the application has started -->
+  <div id="not-started" role="alert" hidden>
+    <div style="max-width: 40rem; margin: 0 auto; padding: 24px 24px 0; line-height: 1.6">
+      <p><strong>L'application n'a pas démarré.</strong> Vérifiez votre connexion, puis rechargez la page.</p>
+      <p lang="en"><strong>The application did not start.</strong> Check your connection, then reload the page.</p>
+      <button type="button" onclick="location.reload()" style="min-height: 44px; margin-top: 8px; padding: 0 16px; font: inherit">Recharger la page · <span lang="en">Reload the page</span></button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      function tell() {
+        var message = document.getElementById('not-started');
+        if (message) message.hidden = false;
+      }
+      // A script that fails to load or to run. A style sheet does not prevent the start.
+      addEventListener('error', function (event) {
+        if (!(event.target instanceof HTMLLinkElement)) tell();
+      }, true);
+      // An answer that never comes raises no error
+      setTimeout(tell, 15000);
+    })();
+  </script>
+
   <!-- Replaced when the application starts -->
   <app-root>
     <main style="display: grid; gap: 16px; max-width: 40rem; margin: 0 auto; padding: 24px; line-height: 1.6">

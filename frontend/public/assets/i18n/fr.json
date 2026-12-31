@@ -97,6 +97,7 @@
   "ERRORS": {
     "NETWORK": "Impossible de joindre le service. Vérifiez votre connexion.",
     "SERVER": "Le service ne répond pas correctement. Réessayez dans un instant.",
+    "LANGUAGE": "Cette langue n'a pas pu être chargée.",
     "MAP": "La carte n'a pas pu être chargée.",
     "RELOAD": "Recharger la page",
     "NO_ROUTE": "Aucun trajet ne relie ces deux stations.",

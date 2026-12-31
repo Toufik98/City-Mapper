@@ -72,3 +72,92 @@ test('tells the journey even when the map cannot be loaded', async ({ page, requ
   await page.getByRole('button', { name: 'Recharger la page' }).click();
   await expect(page.locator('app-map')).toBeVisible();
 });
+
+const notStarted = (page: Page) => page.getByRole('alert').filter({ hasText: "L'application n'a pas démarré." });
+const reload = (page: Page) => page.getByRole('button', { name: 'Recharger la page' });
+
+for (const [what, url, answer] of [
+  ['the main script is missing', /\/main-[^/]+\.js$/, 'abort'],
+  ['the main script is broken', /\/main-[^/]+\.js$/, 'throw'],
+  ['a script it needs is missing', /\/chunk-[^/]+\.js$/, 'abort'],
+  ['the texts are missing', /\/fr\.json$/, 'abort'],
+  ['the texts are not found', /\/fr\.json$/, '404'],
+] as const) {
+  test(`says that it did not start when ${what}, and starts once reloaded`, async ({ page }) => {
+    await page.route(url, (route) => {
+      if (answer === 'abort') return route.abort();
+      if (answer === '404') return route.fulfill({ status: 404, body: '' });
+      return route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("broken")' });
+    });
+    await page.goto(LINK);
+    await expect(notStarted(page)).toBeInViewport({ ratio: 1 });
+    await expect(reload(page)).toBeInViewport({ ratio: 1 });
+    // Neither an application without words, nor in another language than the one asked for
+    await expect(page.locator('.app-layout')).toHaveCount(0);
+
+    await page.unroute(url);
+    await reload(page).click();
+    await expect(trip(page)).toContainText('Ligne 14');
+    await expect(notStarted(page)).toHaveCount(0);
+  });
+}
+
+for (const [what, url] of [['a script', /\/main-[^/]+\.js$/], ['the texts', /\/fr\.json$/]] as const) {
+  test(`says that it did not start while waiting for ${what}, and still starts afterwards`, async ({ page }) => {
+    const answer = Promise.withResolvers<void>();
+    await page.clock.install();
+    await page.route(url, async (route) => {
+      await answer.promise;
+      await route.continue();
+    });
+    await page.goto(LINK, { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.clock.runFor(14_000);
+    await expect(notStarted(page)).toHaveCount(0);
+    await page.clock.runFor(2_000);
+    await expect(reload(page)).toBeInViewport({ ratio: 1 });
+    answer.resolve();
+    await expect(trip(page)).toContainText('Ligne 14');
+    await expect(notStarted(page)).toHaveCount(0);
+  });
+}
+
+test('starts in French even when the English texts are missing, and says so when asked for them', async ({ page }) => {
+  await page.route('**/en.json', (route) => route.abort());
+  await page.goto(LINK);
+  await expect(trip(page)).toContainText('Ligne 14');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await page.getByRole('radio', { name: 'English' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alert')).toContainText("Cette langue n'a pas pu être chargée.");
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+
+  await page.unroute('**/en.json');
+  await reload(page).click();
+  await expect(page.getByRole('region', { name: 'Your route' })).toContainText('Line 14');
+});
+
+test('has the same texts in both languages', async ({ request }) => {
+  const keys = (texts: object, path = ''): string[] =>
+    Object.entries(texts).flatMap(([key, text]) => (typeof text === 'string' ? path + key : keys(text, `${path}${key}.`)));
+  const [fr, en] = await Promise.all(['fr', 'en'].map(async (language) => keys(await (await request.get(`./assets/i18n/${language}.json`)).json())));
+  expect(en.sort()).toEqual(fr.sort());
+});
+
+test('asks the engine once more by itself when no answer came, but not after an error', async ({ page }) => {
+  let asked = 0;
+  await page.route('**/api/route', (route) => (++asked === 1 ? route.abort('internetdisconnected') : route.continue()));
+  await page.goto(LINK);
+  await expect(trip(page)).toContainText('Ligne 14');
+  expect(asked).toBe(2);
+
+  asked = 0;
+  await page.unroute('**/api/route');
+  await page.route('**/api/route', (route) => { asked++; return route.fulfill({ status: 503, body: '' }); });
+  await page.reload();
+  await expect(trip(page)).toContainText('Le service ne répond pas correctement');
+  // Longer than the pause before a second request
+  await page.waitForTimeout(1000);
+  expect(asked).toBe(1);
+});

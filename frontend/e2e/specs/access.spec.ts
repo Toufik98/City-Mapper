@@ -95,7 +95,8 @@ test('keeps the focus near the journey that opens or closes', async ({ page }) =
 });
 
 test('leaves the focus alone when a link opens a journey', async ({ page }) => {
-  await page.goto(LINK);
+  // Any question to the page counts as a gesture of the visitor: none before the journey is there
+  await page.goto(LINK, { waitUntil: 'networkidle' });
   await expect(trip(page)).toContainText('Ligne 14');
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 });

@@ -1,7 +1,6 @@
 export const environment = {
   production: false,
   apiUrl: 'http://localhost:8080',
-  defaultLanguage: 'fr',
   cacheSize: 100,
   map: {
     center: { lat: 48.8566, lng: 2.3522 } as const,
