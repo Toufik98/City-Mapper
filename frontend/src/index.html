@@ -2,18 +2,28 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>City Mapper — Paris Metro</title>
+  <title>City Mapper — Métro Paris</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Interactive Paris Metro route planner with real-time pathfinding">
+  <meta name="description" content="Trajet le plus court entre deux stations du métro parisien, calculé sur un réseau théorique avec Dijkstra ou A*.">
   <meta name="theme-color" content="#003B8E">
+  <meta property="og:title" content="City Mapper — Métro Paris">
+  <meta property="og:description" content="Trajet le plus court entre deux stations du métro parisien, calculé sur un réseau théorique.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 <body>
-  <app-root></app-root>
+  <!-- Replaced when the application starts -->
+  <app-root>
+    <main style="display: grid; gap: 16px; max-width: 40rem; margin: 0 auto; padding: 24px; line-height: 1.6">
+      <h1>City Mapper — Métro Paris</h1>
+      <p>Choisissez deux stations du métro parisien : City Mapper donne le trajet le plus court, ligne par ligne, et le trace sur une carte. Le lien de la page suffit pour l'envoyer à quelqu'un.</p>
+      <p>Le réseau est théorique et figé : pas d'horaires, pas de temps réel. Données : RATP et Île-de-France Mobilités.</p>
+      <p lang="en">Pick two Paris Metro stations to get the shortest route, line by line. The network is theoretical: no timetables, no real time.</p>
+      <noscript>
+        <p><strong>Le calcul d'un trajet a besoin de JavaScript.</strong> <span lang="en">JavaScript is required to compute a route.</span></p>
+      </noscript>
+      <p><a href="https://github.com/Toufik98/City-Mapper">Code source · Source code</a></p>
+    </main>
+  </app-root>
 </body>
 </html>

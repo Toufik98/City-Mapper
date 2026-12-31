@@ -9,8 +9,8 @@ $city-mapper-light-theme: mat.define-theme((color: (theme-type: light,
         primary: mat.$blue-palette,
         tertiary: mat.$yellow-palette,
       ),
-      typography: (brand-family: '"Inter", "Segoe UI", Roboto, sans-serif',
-        plain-family: '"Inter", "Segoe UI", Roboto, sans-serif',
+      typography: (brand-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
+        plain-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
       ),
       density: (scale: 0,
       ),
@@ -21,8 +21,8 @@ $city-mapper-dark-theme: mat.define-theme((color: (theme-type: dark,
         primary: mat.$blue-palette,
         tertiary: mat.$yellow-palette,
       ),
-      typography: (brand-family: '"Inter", "Segoe UI", Roboto, sans-serif',
-        plain-family: '"Inter", "Segoe UI", Roboto, sans-serif',
+      typography: (brand-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
+        plain-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
       ),
       density: (scale: 0,
       ),
@@ -56,6 +56,11 @@ html.dark-theme {
   --cm-on-surface-variant: #49454F;
   --cm-outline: #79747E;
   --cm-outline-variant: #CAC4D0;
+  --cm-map-background: #EEF0F2;
+
+  // Icon buttons a finger can hit (44 px)
+  --mat-icon-button-state-layer-size: 44px;
+  --mat-icon-button-container-shape: 22px;
 
   // Elevation shadows
   --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -117,6 +122,9 @@ html.dark-theme {
   --cm-on-surface-variant: #B0B0C0;
   --cm-outline: #6B6B80;
   --cm-outline-variant: #404060;
+  --cm-map-background: #12121F;
+  --cm-glass-bg: rgba(26, 26, 46, 0.85);
+  --cm-glass-border: rgba(255, 255, 255, 0.12);
 
   --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
   --cm-shadow-2: 0 3px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -139,7 +147,7 @@ body {
   height: 100%;
   width: 100%;
   overflow: hidden;
-  font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Segoe UI', Roboto, sans-serif;
   background-color: var(--cm-surface);
   color: var(--cm-on-surface);
   -webkit-font-smoothing: antialiased;
@@ -156,6 +164,16 @@ body {
   height: 100%;
   z-index: var(--cm-z-map);
   font-family: inherit;
+  background: var(--cm-map-background);
+}
+
+.leaflet-control-attribution {
+  background: var(--cm-surface) !important;
+  color: var(--cm-on-surface-variant);
+
+  a {
+    color: var(--cm-primary);
+  }
 }
 
 // Soften the base map so that the metro lines stand out.
@@ -168,12 +186,12 @@ body {
   box-shadow: var(--cm-shadow-2) !important;
 
   a {
-    background-color: white !important;
+    background-color: var(--cm-surface) !important;
     color: var(--cm-on-surface) !important;
     border: none !important;
-    width: 36px !important;
-    height: 36px !important;
-    line-height: 36px !important;
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
     font-size: 18px !important;
     border-radius: var(--cm-radius-sm) !important;
 
@@ -233,11 +251,33 @@ body {
 }
 
 // ============================================================
-// Responsive Breakpoints
+// Small screens: the page scrolls as a whole
 // ============================================================
-$breakpoint-mobile: 768px;
-$breakpoint-tablet: 1024px;
-$breakpoint-desktop: 1280px;
+@media (max-width: 768px) {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+// ============================================================
+// Keyboard focus and reduced motion
+// ============================================================
+:focus-visible:not(input) {
+  outline: 3px solid var(--cm-primary-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 // ============================================================
 // Dark Mode Overrides
@@ -253,11 +293,6 @@ html.dark-theme {
   }
 
   .leaflet-popup-content-wrapper {
-    background: var(--cm-surface-variant) !important;
-    color: var(--cm-on-surface) !important;
-  }
-
-  .cm-legend-control {
     background: var(--cm-surface-variant) !important;
     color: var(--cm-on-surface) !important;
   }

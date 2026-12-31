@@ -31,6 +31,8 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/inter/wght.css",
+              "node_modules/material-icons/iconfont/filled.css",
               "src/styles.scss"
             ]
           },
