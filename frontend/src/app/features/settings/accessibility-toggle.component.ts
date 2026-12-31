@@ -23,7 +23,7 @@ import { selectIsAccessible } from '../../store/ui/ui.selectors';
         <mat-slide-toggle
           [checked]="isAccessible()"
           (change)="onToggle()"
-          [attr.aria-label]="'SETTINGS.COLORBLIND_MODE' | translate" />
+          [aria-label]="'SETTINGS.COLORBLIND_MODE' | translate" />
       </div>
     </div>
   `,

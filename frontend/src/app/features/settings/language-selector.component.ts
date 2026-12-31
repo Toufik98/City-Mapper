@@ -3,7 +3,7 @@ import { Store } from '@ngrx/store';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { setLanguage } from '../../store/ui/ui.actions';
 import { selectLanguage } from '../../store/ui/ui.selectors';
 
@@ -17,13 +17,13 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="language-section">
-      <label class="section-label">{{ 'SETTINGS.LANGUAGE' | translate }}</label>
+      <span class="section-label" id="language-title">{{ 'SETTINGS.LANGUAGE' | translate }}</span>
       <mat-button-toggle-group
         [value]="currentLang()"
         (change)="onLanguageChange($event.value)"
-        aria-label="Language selection">
-        <mat-button-toggle value="fr">FR</mat-button-toggle>
-        <mat-button-toggle value="en">EN</mat-button-toggle>
+        aria-labelledby="language-title">
+        <mat-button-toggle value="fr" aria-label="Français">FR</mat-button-toggle>
+        <mat-button-toggle value="en" aria-label="English">EN</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
   `,
@@ -43,12 +43,10 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
 })
 export class LanguageSelectorComponent {
   private readonly store = inject(Store);
-  private readonly translate = inject(TranslateService);
 
   readonly currentLang = this.store.selectSignal(selectLanguage);
 
   onLanguageChange(language: string): void {
     this.store.dispatch(setLanguage({ language }));
-    this.translate.use(language);
   }
 }

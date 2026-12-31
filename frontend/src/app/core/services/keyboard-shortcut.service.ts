@@ -3,18 +3,19 @@ import { Store } from '@ngrx/store';
 import { fromEvent, filter, Subject, takeUntil } from 'rxjs';
 import { DOCUMENT } from '@angular/common';
 import { toggleSidebar, toggleDarkMode } from '../../store/ui/ui.actions';
-import { clearRoute } from '../../store/route/route.actions';
+import { TripService } from './trip.service';
 
 /**
  * Global keyboard shortcuts:
  * - `/` or `Ctrl+K` → Focus search input
- * - `Escape`        → Close panels / clear route
+ * - `Escape`        → Close the journey
  * - `Ctrl+D`        → Toggle dark mode
  * - `Ctrl+Shift+A`  → Toggle sidebar
  */
 @Injectable({ providedIn: 'root' })
 export class KeyboardShortcutService {
   private readonly store = inject(Store);
+  private readonly trip = inject(TripService);
   private readonly zone = inject(NgZone);
   private readonly document = inject(DOCUMENT);
   private readonly destroy$ = new Subject<void>();
@@ -26,7 +27,7 @@ export class KeyboardShortcutService {
     this.zone.runOutsideAngular(() => {
       fromEvent<KeyboardEvent>(this.document, 'keydown')
         .pipe(
-          filter((e) => !this.isInputFocused(e)),
+          filter((e) => !this.isTyping(e)),
           takeUntil(this.destroy$)
         )
         .subscribe((event) => this.handleKeydown(event));
@@ -46,9 +47,9 @@ export class KeyboardShortcutService {
       return;
     }
 
-    // Escape → Close settings / clear route
+    // Escape → Close the journey
     if (event.key === 'Escape') {
-      this.zone.run(() => this.store.dispatch(clearRoute()));
+      this.zone.run(() => this.trip.close());
       return;
     }
 
@@ -75,13 +76,9 @@ export class KeyboardShortcutService {
     input?.select();
   }
 
-  private isInputFocused(event: KeyboardEvent): boolean {
+  /** In a field, "/" is text and Escape closes the suggestions. Ctrl shortcuts work everywhere. */
+  private isTyping(event: KeyboardEvent): boolean {
     const target = event.target as HTMLElement;
-    const tagName = target.tagName.toLowerCase();
-    // Allow "/" shortcut to work only outside input/textarea
-    if (event.key === '/' || (event.ctrlKey && event.key === 'k')) {
-      return tagName === 'textarea';
-    }
-    return false;
+    return !event.ctrlKey && ['INPUT', 'TEXTAREA'].includes(target.tagName);
   }
 }

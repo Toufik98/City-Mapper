@@ -1,6 +1,6 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, importProvidersFrom } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideStore } from '@ngrx/store';
 import { provideEffects } from '@ngrx/effects';
@@ -9,7 +9,6 @@ import { TranslateModule, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
-import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { stationReducer, stationFeatureKey } from './store/station/station.reducer';
 import { routeReducer, routeFeatureKey } from './store/route/route.reducer';
 import { uiReducer, uiFeatureKey } from './store/ui/ui.reducer';
@@ -21,7 +20,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([errorInterceptor])),
+    provideHttpClient(),
     provideAnimations(),
 
     // NgRx Store
@@ -40,7 +39,7 @@ export const appConfig: ApplicationConfig = {
     // then provideTranslateHttpLoader overrides it with the HTTP loader.
     importProvidersFrom(TranslateModule),
     provideTranslateService({
-      defaultLanguage: environment.defaultLanguage,
+      fallbackLang: environment.defaultLanguage,
     }),
     provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),
   ],

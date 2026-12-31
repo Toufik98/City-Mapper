@@ -1,18 +1,16 @@
 import { createAction, props } from '@ngrx/store';
 import { Station } from '../../core/models/station.model';
-import { Algorithm, Route } from '../../core/models/route.model';
+import { Algorithm, Route, TripError } from '../../core/models/route.model';
 
 // Set departure / arrival
 export const setDeparture = createAction(
   '[Route] Set Departure',
-  props<{ station: Station }>()
+  props<{ station: Station | null }>()
 );
 export const setArrival = createAction(
   '[Route] Set Arrival',
-  props<{ station: Station }>()
+  props<{ station: Station | null }>()
 );
-export const clearDeparture = createAction('[Route] Clear Departure');
-export const clearArrival = createAction('[Route] Clear Arrival');
 
 // Swap stations
 export const swapStations = createAction('[Route] Swap Stations');
@@ -23,15 +21,18 @@ export const setAlgorithm = createAction(
   props<{ algorithm: Algorithm }>()
 );
 
-// Compute route
-export const computeRoute = createAction('[Route] Compute Route');
-export const computeRouteSuccess = createAction(
-  '[Route] Compute Route Success',
+// Show the journey named by the URL
+export const openRoute = createAction(
+  '[Route] Open Route',
+  props<{ fromId: number; toId: number; algorithm: Algorithm }>()
+);
+export const openRouteSuccess = createAction(
+  '[Route] Open Route Success',
   props<{ route: Route }>()
 );
-export const computeRouteFailure = createAction(
-  '[Route] Compute Route Failure',
-  props<{ error: string }>()
+export const openRouteFailure = createAction(
+  '[Route] Open Route Failure',
+  props<{ error: TripError }>()
 );
 
 // Clear route

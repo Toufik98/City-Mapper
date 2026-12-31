@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 /**
  * A recent route search entry persisted in localStorage.
@@ -20,6 +20,9 @@ const MAX_RECENT = 10;
  */
 @Injectable({ providedIn: 'root' })
 export class RecentSearchService {
+  private readonly list = signal<RecentSearch[]>(this.getAll());
+  readonly searches = this.list.asReadonly();
+
   /**
    * Get all recent searches, most recent first.
    */
@@ -35,10 +38,11 @@ export class RecentSearchService {
 
   /**
    * Add a new search to the history. Deduplicates and caps at MAX_RECENT.
+   * Compares names: older entries may hold another platform of the same station.
    */
   add(departureId: number, departureName: string, arrivalId: number, arrivalName: string): void {
     const searches = this.getAll().filter(
-      (s) => !(s.departureId === departureId && s.arrivalId === arrivalId)
+      (s) => !(s.departureName === departureName && s.arrivalName === arrivalName)
     );
 
     searches.unshift({
@@ -58,6 +62,7 @@ export class RecentSearchService {
     } catch {
       // Storage full — silently fail
     }
+    this.list.set(searches);
   }
 
   /**
@@ -65,5 +70,6 @@ export class RecentSearchService {
    */
   clear(): void {
     localStorage.removeItem(STORAGE_KEY);
+    this.list.set([]);
   }
 }

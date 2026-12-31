@@ -1,35 +1,45 @@
-import { Component, OnInit, OnDestroy, inject, Renderer2 } from '@angular/core';
+import { Component, OnInit, OnDestroy, effect, inject, Renderer2 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Subject, takeUntil } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SearchPanelComponent } from './features/search/search-panel.component';
 import { RouteDetailsComponent } from './features/route-details/route-details.component';
 import { SettingsPanelComponent } from './features/settings/settings-panel.component';
+import { DurationPipe } from './shared/pipes/duration.pipe';
 import { loadStations } from './store/station/station.actions';
-import { selectCurrentRoute } from './store/route/route.selectors';
+import {
+  selectArrival,
+  selectCurrentRoute,
+  selectDeparture,
+  selectRouteError,
+  selectRouteLoading,
+} from './store/route/route.selectors';
 import { selectSidebarOpen, selectDarkMode, selectLanguage } from './store/ui/ui.selectors';
 import { toggleSidebar, toggleDarkMode } from './store/ui/ui.actions';
 import { KeyboardShortcutService } from './core/services/keyboard-shortcut.service';
+import { TripService } from './core/services/trip.service';
 
 @Component({
   selector: 'app-root',
   imports: [
+    A11yModule,
     RouterOutlet,
     MatToolbarModule,
     MatIconModule,
     MatButtonModule,
-    MatSidenavModule,
     MatTooltipModule,
     TranslateModule,
     SearchPanelComponent,
     RouteDetailsComponent,
     SettingsPanelComponent,
+    DurationPipe,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -38,27 +48,44 @@ export class App implements OnInit, OnDestroy {
   private readonly store = inject(Store);
   private readonly renderer = inject(Renderer2);
   private readonly keyboard = inject(KeyboardShortcutService);
+  private readonly title = inject(Title);
   private readonly destroy$ = new Subject<void>();
+  readonly trip = inject(TripService);
 
-  readonly hasRoute = this.store.selectSignal(selectCurrentRoute);
+  readonly departure = this.store.selectSignal(selectDeparture);
+  readonly arrival = this.store.selectSignal(selectArrival);
+  readonly route = this.store.selectSignal(selectCurrentRoute);
+  readonly loading = this.store.selectSignal(selectRouteLoading);
+  readonly error = this.store.selectSignal(selectRouteError);
   readonly sidebarOpen = this.store.selectSignal(selectSidebarOpen);
   readonly darkMode = this.store.selectSignal(selectDarkMode);
-  readonly currentLanguage = this.store.selectSignal(selectLanguage);
-  
+
   showSettings = false;
 
-  constructor(private translate: TranslateService) {}
+  constructor(private translate: TranslateService) {
+    // Names the journey in the tab and in the browser history
+    effect((onCleanup) => {
+      const from = this.departure()?.name;
+      const to = this.arrival()?.name;
+      const journey = this.trip.isOpen() && from && to ? `${from} → ${to} — ` : '';
+      const subscription = this.translate
+        .stream(['APP.NAME', 'APP.SCOPE'])
+        .subscribe((t) => this.title.setTitle(journey + (journey ? t['APP.NAME'] : `${t['APP.NAME']} — ${t['APP.SCOPE']}`)));
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
 
   ngOnInit(): void {
-    // Initialize default language
-    this.translate.setDefaultLang('en');
-    
+    this.translate.setFallbackLang('en');
+
     // Subscribe to language changes
     this.store.select(selectLanguage).pipe(takeUntil(this.destroy$)).subscribe(lang => {
       this.translate.use(lang);
+      this.renderer.setAttribute(document.documentElement, 'lang', lang);
     });
 
     this.store.dispatch(loadStations());
+    this.trip.init();
     this.keyboard.init();
 
     // Apply dark mode class to <html> reactively

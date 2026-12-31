@@ -12,7 +12,7 @@ export interface UIState {
 }
 
 export const initialUIState: UIState = {
-  language: localStorage.getItem('cm-language') ?? 'fr',
+  language: localStorage.getItem('cm-language') ?? (navigator.language.startsWith('fr') ? 'fr' : 'en'),
   accessibilityMode: localStorage.getItem('cm-accessibility') === 'true',
   darkMode: localStorage.getItem('cm-dark-mode') === 'true',
   sidebarOpen: true,

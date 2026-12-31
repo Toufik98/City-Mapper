@@ -1,6 +1,6 @@
 import { createReducer, on } from '@ngrx/store';
 import { Station } from '../../core/models/station.model';
-import { Algorithm, Route } from '../../core/models/route.model';
+import { Algorithm, Route, TripError } from '../../core/models/route.model';
 import * as RouteActions from './route.actions';
 
 export const routeFeatureKey = 'route';
@@ -11,7 +11,7 @@ export interface RouteState {
   algorithm: Algorithm;
   currentRoute: Route | null;
   loading: boolean;
-  error: string | null;
+  error: TripError | null;
 }
 
 export const initialRouteState: RouteState = {
@@ -39,16 +39,6 @@ export const routeReducer = createReducer(
     currentRoute: null,
     error: null,
   })),
-  on(RouteActions.clearDeparture, (state) => ({
-    ...state,
-    departure: null,
-    currentRoute: null,
-  })),
-  on(RouteActions.clearArrival, (state) => ({
-    ...state,
-    arrival: null,
-    currentRoute: null,
-  })),
 
   // Swap
   on(RouteActions.swapStations, (state) => ({
@@ -56,6 +46,7 @@ export const routeReducer = createReducer(
     departure: state.arrival,
     arrival: state.departure,
     currentRoute: null,
+    error: null,
   })),
 
   // Algorithm
@@ -64,19 +55,20 @@ export const routeReducer = createReducer(
     algorithm,
   })),
 
-  // Compute route
-  on(RouteActions.computeRoute, (state) => ({
+  // Open route
+  on(RouteActions.openRoute, (state, { algorithm }) => ({
     ...state,
+    algorithm,
     loading: true,
     error: null,
     currentRoute: null,
   })),
-  on(RouteActions.computeRouteSuccess, (state, { route }) => ({
+  on(RouteActions.openRouteSuccess, (state, { route }) => ({
     ...state,
     currentRoute: route,
     loading: false,
   })),
-  on(RouteActions.computeRouteFailure, (state, { error }) => ({
+  on(RouteActions.openRouteFailure, (state, { error }) => ({
     ...state,
     loading: false,
     error,
@@ -86,6 +78,7 @@ export const routeReducer = createReducer(
   on(RouteActions.clearRoute, (state) => ({
     ...state,
     currentRoute: null,
+    loading: false,
     error: null,
   }))
 );

@@ -1,27 +1,37 @@
 import {
   Component,
-  Input,
-  Output,
-  EventEmitter,
-  OnInit,
-  OnDestroy,
   ChangeDetectionStrategy,
+  ElementRef,
+  effect,
   inject,
+  input,
+  output,
+  signal,
+  viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { Subject, debounceTime, distinctUntilChanged, filter, takeUntil } from 'rxjs';
-import { Store } from '@ngrx/store';
+import { Observable, Subject, catchError, concat, map, of, switchMap, timer } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { Station } from '../../core/models/station.model';
+import { StationService } from '../../core/services/station.service';
 import { MetroLineBadgeComponent } from '../../shared/components/metro-line-badge.component';
-import { searchStations, clearSearch } from '../../store/station/station.actions';
-import { selectSearchResults, selectSearching } from '../../store/station/station.selectors';
+import { VoiceInputComponent } from './voice-input.component';
 
+/** Either stations to choose from, or the reason why there are none (a translation key). */
+interface Suggestions {
+  readonly stations: Station[];
+  readonly message?: string;
+}
+
+/**
+ * Text field that turns what the visitor types or says into one station.
+ */
 @Component({
   selector: 'app-station-autocomplete',
   standalone: true,
@@ -34,51 +44,63 @@ import { selectSearchResults, selectSearching } from '../../store/station/statio
     MatButtonModule,
     TranslateModule,
     MetroLineBadgeComponent,
+    VoiceInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <mat-form-field appearance="outline" class="station-field">
-      <mat-label>{{ label | translate }}</mat-label>
-      <mat-icon matPrefix>{{ icon }}</mat-icon>
+    <mat-form-field appearance="outline" class="station-field" subscriptSizing="dynamic">
+      <mat-label>{{ label() | translate }}</mat-label>
+      <mat-icon matPrefix>{{ icon() }}</mat-icon>
       <input
+        #field
         matInput
         [formControl]="searchControl"
         [matAutocomplete]="auto"
-        [placeholder]="placeholder | translate"
-        (focus)="onFocus()"
-        autocomplete="off" />
+        [placeholder]="'SEARCH.PLACEHOLDER' | translate"
+        (input)="query$.next(field.value)"
+        (focus)="field.select()"
+        (blur)="onBlur($event)"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="done" />
       @if (searchControl.value) {
         <button
           mat-icon-button
           matSuffix
+          type="button"
           (click)="onClear()"
-          [attr.aria-label]="'SEARCH.CLEAR' | translate">
+          [attr.aria-label]="'SEARCH.CLEAR_FIELD' | translate: { field: label() | translate }">
           <mat-icon>close</mat-icon>
         </button>
+      } @else {
+        <app-voice-input matSuffix (transcript)="onVoice($event)" />
       }
       <mat-autocomplete
         #auto="matAutocomplete"
         [displayWith]="displayStation"
+        [autoActiveFirstOption]="true"
         (optionSelected)="onStationSelected($event.option.value)"
-        class="station-autocomplete">
-        @for (station of searchResults(); track station.id) {
+        (closed)="onLeave()">
+        @for (station of suggestions().stations; track station.id) {
           <mat-option [value]="station">
-            <div class="option-content">
-              <div class="option-badges">
+            <span class="option-content">
+              <span class="option-name">{{ station.name }}</span>
+              <span class="option-badges">
                 @for (line of station.lines; track line) {
                   <app-metro-line-badge [lineId]="line" />
                 }
-              </div>
-              <span class="option-name">{{ station.name }}</span>
-            </div>
+              </span>
+            </span>
           </mat-option>
         }
-        @if (searchControl.value && searchControl.value.length >= 2 && searchResults().length === 0 && !isSearching()) {
-          <mat-option disabled>
-            {{ 'SEARCH.NO_RESULTS' | translate }}
-          </mat-option>
+        @if (suggestions().message; as message) {
+          <mat-option disabled>{{ message | translate }}</mat-option>
         }
       </mat-autocomplete>
+      @if (unresolved()) {
+        <mat-hint>{{ 'SEARCH.PICK_ONE' | translate }}</mat-hint>
+      }
     </mat-form-field>
   `,
   styles: [`
@@ -88,102 +110,108 @@ import { selectSearchResults, selectSearching } from '../../store/station/statio
 
     .option-content {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      width: 100%;
+      gap: 4px 8px;
+      padding: 4px 0;
     }
 
     .option-badges {
       display: flex;
+      flex-wrap: wrap;
       gap: 3px;
-      flex-shrink: 0;
     }
 
     .option-name {
       font-weight: 500;
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
   `],
 })
-export class StationAutocompleteComponent implements OnInit, OnDestroy {
-  private readonly store = inject(Store);
-  private readonly destroy$ = new Subject<void>();
+export class StationAutocompleteComponent {
+  private readonly stationService = inject(StationService);
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
+  private readonly trigger = viewChild.required(MatAutocompleteTrigger);
 
-  @Input({ required: true }) label!: string;
-  @Input({ required: true }) placeholder!: string;
-  @Input() icon = 'place';
-  @Input() selectedStation: Station | null = null;
+  readonly label = input.required<string>();
+  readonly icon = input('place');
+  readonly selectedStation = input<Station | null>(null);
 
-  @Output() stationSelected = new EventEmitter<Station>();
-  @Output() stationCleared = new EventEmitter<void>();
+  readonly stationSelected = output<Station>();
+  readonly stationCleared = output<void>();
 
-  readonly searchControl = new FormControl('');
+  readonly searchControl = new FormControl('', { nonNullable: true });
+  /** Text was left in the field without choosing a station. */
+  readonly unresolved = signal(false);
+  readonly query$ = new Subject<string>();
+  readonly suggestions = toSignal(
+    this.query$.pipe(switchMap((query) => this.suggest(query.trim()))),
+    { initialValue: { stations: [] } as Suggestions },
+  );
 
-  readonly searchResults = this.store.selectSignal(selectSearchResults);
-  readonly isSearching = this.store.selectSignal(selectSearching);
+  private chosen: Station | null = null;
 
-  ngOnInit(): void {
-    // Debounced search
-    this.searchControl.valueChanges
-      .pipe(
-        takeUntil(this.destroy$),
-        debounceTime(300),
-        distinctUntilChanged(),
-        filter((value): value is string => typeof value === 'string')
-      )
-      .subscribe((query) => {
-        if (query.length >= 2) {
-          this.store.dispatch(searchStations({ query }));
-        } else {
-          this.store.dispatch(clearSearch());
-        }
-      });
-
-    // Set initial value if station is pre-selected
-    if (this.selectedStation) {
-      this.searchControl.setValue(this.selectedStation.name, { emitEvent: false });
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+  constructor() {
+    // The station may also come from the URL, the map, a recent search or a swap.
+    effect(() => {
+      this.chosen = this.selectedStation();
+      this.searchControl.setValue(this.chosen?.name ?? '');
+      this.unresolved.set(false);
+    });
   }
 
   onStationSelected(station: Station): void {
+    this.chosen = station;
+    this.searchControl.setValue(station.name);
+    this.unresolved.set(false);
+    this.query$.next('');
     this.stationSelected.emit(station);
-    this.store.dispatch(clearSearch());
   }
 
   onClear(): void {
+    this.chosen = null;
     this.searchControl.setValue('');
+    this.unresolved.set(false);
+    this.query$.next('');
+    this.field().nativeElement.focus();
     this.stationCleared.emit();
-    this.store.dispatch(clearSearch());
   }
 
-  onFocus(): void {
-    const value = this.searchControl.value;
-    if (typeof value === 'string' && value.length >= 2) {
-      this.store.dispatch(searchStations({ query: value }));
-    }
+  onVoice(text: string): void {
+    this.field().nativeElement.focus();
+    this.searchControl.setValue(text);
+    this.query$.next(text);
+    this.trigger().openPanel();
   }
 
-  /**
-   * Display function for mat-autocomplete.
-   */
+  /** The "next field" key of a phone keyboard moves the focus without closing the suggestions. */
+  onBlur({ relatedTarget }: FocusEvent): void {
+    const outside = relatedTarget instanceof HTMLElement && !relatedTarget.closest('[role=listbox]');
+    if (outside) this.trigger().closePanel();
+    this.onLeave();
+  }
+
+  /** What the field shows must be what will be searched. */
+  onLeave(): void {
+    if (this.trigger().panelOpen || document.activeElement === this.field().nativeElement) return;
+    if (this.chosen) this.searchControl.setValue(this.chosen.name);
+    this.unresolved.set(!this.chosen && this.searchControl.value !== '');
+    this.query$.next('');
+  }
+
   displayStation(station: Station | string | null): string {
-    if (!station) return '';
-    if (typeof station === 'string') return station;
-    return station.name;
+    return typeof station === 'string' ? station : (station?.name ?? '');
   }
 
-  /**
-   * Programmatically set the displayed value (e.g., after voice input or swap).
-   */
-  setValue(station: Station | null): void {
-    this.searchControl.setValue(station?.name ?? '', { emitEvent: false });
+  private suggest(query: string): Observable<Suggestions> {
+    if (query.length === 0) return of({ stations: [] });
+    if (query.length < 2) return of({ stations: [], message: 'SEARCH.MIN_CHARS' });
+    return concat(
+      of({ stations: [], message: 'SEARCH.SEARCHING' }),
+      timer(200).pipe(
+        switchMap(() => this.stationService.search(query)),
+        map((stations) => ({ stations, message: stations.length ? undefined : 'SEARCH.NO_RESULTS' })),
+        catchError(() => of({ stations: [], message: 'SEARCH.FAILED' })),
+      ),
+    );
   }
 }

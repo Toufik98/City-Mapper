@@ -3,6 +3,7 @@ import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { Station } from '../models/station.model';
 import { StationConnection } from '../models/connection.model';
+import { compareLines } from '../utils/metro-line';
 
 interface StationApiResponse {
   id: number;
@@ -69,15 +70,6 @@ export class StationService {
       .pipe(map((response) => response.stations.map(this.mapStation)));
   }
 
-  /**
-   * Fetch a single station by ID.
-   */
-  getById(id: number): Observable<Station> {
-    return this.api
-      .get<{ station: StationApiResponse }>(`/api/stations/${id}`)
-      .pipe(map((response) => this.mapStation(response.station)));
-  }
-
   private mapStation(s: StationApiResponse): Station {
     return {
       id: s.id,
@@ -87,7 +79,7 @@ export class StationService {
       address: s.address,
       latitude: s.latitude || null,
       longitude: s.longitude || null,
-      lines: s.lines ?? [s.line_id],
+      lines: [...(s.lines ?? [s.line_id])].sort(compareLines),
     };
   }
 }

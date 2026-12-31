@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
 }
 
 .app-toolbar {
@@ -30,6 +30,9 @@
 }
 
 .toolbar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.5px;
@@ -53,23 +56,27 @@
   height: 100%;
 }
 
-.search-overlay {
+.panel {
   position: absolute;
   top: 16px;
   left: 16px;
   z-index: var(--cm-z-panel);
+  width: 380px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   max-height: calc(100% - 32px);
   overflow-y: auto;
-  // Hide scrollbar but allow scrolling
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+}
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
+.credits {
+  padding: 12px 16px;
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  color: var(--cm-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .settings-overlay {
@@ -114,17 +121,62 @@
   }
 }
 
-// Responsive: Mobile
+// Small screens: the page scrolls, search first, then the map, then the journey
 @media (max-width: 768px) {
-  .search-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: none;
-    gap: 8px;
-    padding: 0;
+  .app-layout {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .app-toolbar {
+    height: 56px;
+    padding: 0 4px;
+  }
+
+  .toolbar-scope {
+    display: none;
+  }
+
+  .app-content {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .panel {
+    display: contents;
+  }
+
+  .panel-search {
+    order: 1;
+  }
+
+  .map-area {
+    order: 2;
+    flex: 1 0 45dvh;
+    // Leaflet fills its parent, which therefore needs a real height
+    display: grid;
+
+    router-outlet {
+      display: none;
+    }
+  }
+
+  .has-trip .map-area {
+    flex: 0 0 40dvh;
+  }
+
+  .panel-route {
+    order: 3;
+  }
+
+  .credits {
+    order: 4;
+    border-radius: 0;
+  }
+
+  .settings-overlay {
+    position: fixed;
   }
 
   .settings-container {

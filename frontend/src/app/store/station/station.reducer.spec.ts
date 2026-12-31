@@ -1,4 +1,4 @@
-import { stationReducer, initialStationState, StationState } from './station.reducer';
+import { stationReducer, initialStationState } from './station.reducer';
 import * as StationActions from './station.actions';
 import { Station } from '../../core/models/station.model';
 
@@ -34,41 +34,20 @@ describe('Station Reducer', () => {
   it('should set error on loadStationsFailure', () => {
     const result = stationReducer(
       { ...initialStationState, loading: true },
-      StationActions.loadStationsFailure({ error: 'Network error' })
+      StationActions.loadStationsFailure({ error: 'NETWORK' })
     );
     expect(result.loading).toBe(false);
-    expect(result.error).toBe('Network error');
+    expect(result.error).toBe('NETWORK');
   });
 
-  it('should set searching on searchStations', () => {
-    const result = stationReducer(
-      initialStationState,
-      StationActions.searchStations({ query: 'Châ' })
-    );
-    expect(result.searching).toBe(true);
-  });
-
-  it('should populate search results on searchStationsSuccess', () => {
-    const results: Station[] = [
-      { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0, lines: ['1'] },
+  it('should keep the track links', () => {
+    const connections = [
+      { fromId: 1, toId: 2, fromLat: 0, fromLon: 0, toLat: 0, toLon: 0, lineId: '1' },
     ];
     const result = stationReducer(
-      { ...initialStationState, searching: true },
-      StationActions.searchStationsSuccess({ results })
+      initialStationState,
+      StationActions.loadConnectionsSuccess({ connections })
     );
-    expect(result.searchResults).toEqual(results);
-    expect(result.searching).toBe(false);
-  });
-
-  it('should clear search results on clearSearch', () => {
-    const state: StationState = {
-      ...initialStationState,
-      searchResults: [
-        { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0, lines: ['1'] },
-      ],
-      searching: false,
-    };
-    const result = stationReducer(state, StationActions.clearSearch());
-    expect(result.searchResults).toEqual([]);
+    expect(result.connections).toEqual(connections);
   });
 });

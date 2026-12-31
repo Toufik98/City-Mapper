@@ -7,21 +7,21 @@ export enum ConnectionType {
   WALK = 'WALK',
 }
 
+/** A platform, as the engine describes it inside a route. */
+export interface SegmentStation {
+  readonly id: number;
+  readonly name: string;
+  readonly lineId: string;
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
 /**
- * A single segment of a computed route.
- * Represents travel between two consecutive stations.
+ * A single hop of a computed route, between two consecutive platforms.
  */
 export interface RouteSegment {
-  readonly fromStation: {
-    readonly id: number;
-    readonly name: string;
-  };
-  readonly toStation: {
-    readonly id: number;
-    readonly name: string;
-  };
+  readonly fromStation: SegmentStation;
+  readonly toStation: SegmentStation;
   readonly durationSeconds: number;
   readonly type: ConnectionType;
-  readonly lineId: string | null;
-  readonly lineName: string | null;
 }

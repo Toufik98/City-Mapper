@@ -1,22 +1,23 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
-import { SegmentCardComponent } from './segment-card.component';
-import { TransferIndicatorComponent } from './transfer-indicator.component';
-import { RouteSummaryComponent } from './route-summary.component';
+import { ItineraryComponent } from './itinerary.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner.component';
-import { ConnectionType } from '../../core/models/segment.model';
+import { DurationPipe } from '../../shared/pipes/duration.pipe';
 import { ShareRouteService } from '../../core/services/share-route.service';
+import { TripService } from '../../core/services/trip.service';
+import { rideCount } from '../../core/utils/itinerary';
 import {
   selectCurrentRoute,
+  selectItinerary,
   selectRouteLoading,
   selectRouteError,
 } from '../../store/route/route.selectors';
-import { clearRoute } from '../../store/route/route.actions';
+import { selectLanguage } from '../../store/ui/ui.selectors';
 
 @Component({
   selector: 'app-route-details',
@@ -27,158 +28,133 @@ import { clearRoute } from '../../store/route/route.actions';
     MatButtonModule,
     MatTooltipModule,
     TranslateModule,
-    SegmentCardComponent,
-    TransferIndicatorComponent,
-    RouteSummaryComponent,
+    ItineraryComponent,
     LoadingSpinnerComponent,
+    DurationPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isLoading()) {
-      <mat-card class="route-card" appearance="outlined">
+    <mat-card class="route-card" appearance="outlined" role="region" aria-labelledby="route-title">
+      <div class="route-header">
+        <h2 id="route-title">{{ 'ROUTE.TITLE' | translate }}</h2>
+        @if (route()) {
+          <button mat-icon-button (click)="share.shareCurrentRoute()"
+                  [matTooltip]="'SHARE.SHARE_ROUTE' | translate"
+                  [attr.aria-label]="'SHARE.SHARE_ROUTE' | translate">
+            <mat-icon>share</mat-icon>
+          </button>
+        }
+        <button mat-icon-button (click)="trip.close()" [attr.aria-label]="'ROUTE.CLOSE' | translate">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      @if (isLoading()) {
         <app-loading-spinner />
-      </mat-card>
-    } @else if (error()) {
-      <mat-card class="route-card error-card" appearance="outlined">
-        <mat-card-content class="error-content">
-          <mat-icon class="error-icon">error_outline</mat-icon>
-          <p>{{ 'ROUTE.NO_ROUTE' | translate }}</p>
-          <p class="error-detail">{{ error() }}</p>
-        </mat-card-content>
-      </mat-card>
-    } @else if (route()) {
-      <mat-card class="route-card" appearance="outlined">
-        <div class="route-header">
-          <h3>{{ 'ROUTE.TITLE' | translate }}</h3>
-          <div class="route-header-actions">
-            <button mat-icon-button (click)="onShare()"
-                    [matTooltip]="'SHARE.SHARE_ROUTE' | translate"
-                    aria-label="Share route">
-              <mat-icon>share</mat-icon>
-            </button>
-            <button mat-icon-button (click)="onClose()" aria-label="Close">
-              <mat-icon>close</mat-icon>
-            </button>
-          </div>
+      } @else if (error(); as code) {
+        <div class="route-error">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <p>{{ 'ERRORS.' + code | translate }}</p>
         </div>
+        @if (code === 'NETWORK' || code === 'SERVER') {
+          <button mat-stroked-button (click)="trip.retry()">{{ 'ERRORS.RETRY' | translate }}</button>
+        }
+      } @else if (route(); as found) {
+        <p class="total">
+          <strong>{{ found.totalDurationSeconds | duration: 'compact' }}</strong>
+          {{ 'ROUTE.THEORETICAL' | translate }}
+        </p>
+        <p class="changes">{{ changesKey() | translate: { count: changes() } }}</p>
 
-        <app-route-summary [route]="route()" />
+        <app-itinerary [steps]="steps()" />
 
-        <div class="segments-list">
-          @for (segment of route()!.segments; track $index; let last = $last) {
-            <app-segment-card [segment]="segment" />
-            @if (!last && isTransfer($index)) {
-              <app-transfer-indicator
-                [durationSeconds]="route()!.segments[$index + 1]?.durationSeconds ?? 0"
-                [isWalk]="route()!.segments[$index + 1]?.type === ConnectionType.WALK" />
-            }
+        <p class="note">{{ 'ROUTE.NOTE' | translate }}</p>
+        <p class="note">
+          {{ 'ROUTE.ALGORITHM' | translate: { name: found.algorithm } }}
+          @if (found.computationTimeMs) {
+            · {{ 'ROUTE.COMPUTATION_TIME' | translate: { time: milliseconds().format(found.computationTimeMs) } }}
           }
-        </div>
-      </mat-card>
-    }
+        </p>
+      }
+    </mat-card>
   `,
   styles: [`
     .route-card {
-      width: 380px;
-      max-width: calc(100vw - 32px);
-      max-height: calc(100vh - 280px);
       border-radius: var(--cm-panel-radius);
       box-shadow: var(--cm-glass-shadow);
-      background: var(--cm-glass-bg);
-      backdrop-filter: var(--cm-glass-blur);
-      -webkit-backdrop-filter: var(--cm-glass-blur);
+      background: var(--cm-surface);
       border: 1px solid var(--cm-glass-border);
-      overflow-y: auto;
+      padding: 8px 16px 16px;
     }
 
     .route-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 16px 16px 0;
 
-      h3 {
+      h2 {
+        flex: 1;
         font-size: 18px;
         font-weight: 700;
-        margin: 0;
-        background: var(--cm-gradient-text);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        color: var(--cm-primary);
+      }
+
+      :last-child {
+        margin-right: -12px;
       }
     }
 
-    .route-header-actions {
+    .route-error {
       display: flex;
-      gap: 4px;
+      gap: 12px;
+      padding: 12px 0 16px;
+
+      mat-icon {
+        flex-shrink: 0;
+        color: var(--cm-error);
+      }
     }
 
-    .segments-list {
-      padding: 8px 16px 16px;
-      display: flex;
-      flex-direction: column;
+    .total strong {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2;
     }
 
-    .error-card {
-      text-align: center;
-    }
-
-    .error-content {
-      padding: 24px;
-    }
-
-    .error-icon {
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
-      color: var(--cm-error);
-      margin-bottom: 12px;
-    }
-
-    .error-detail {
-      font-size: 13px;
+    .changes {
+      margin-bottom: 20px;
       color: var(--cm-on-surface-variant);
-      margin-top: 4px;
+    }
+
+    .note {
+      margin-top: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--cm-on-surface-variant);
     }
 
     @media (max-width: 768px) {
       .route-card {
-        width: 100%;
-        max-height: 50vh;
-        border-radius: var(--cm-radius-lg) var(--cm-radius-lg) 0 0;
+        border-radius: 0;
+        box-shadow: none;
       }
     }
   `],
 })
 export class RouteDetailsComponent {
   private readonly store = inject(Store);
-  private readonly shareService = inject(ShareRouteService);
+  readonly share = inject(ShareRouteService);
+  readonly trip = inject(TripService);
 
   readonly route = this.store.selectSignal(selectCurrentRoute);
+  readonly steps = this.store.selectSignal(selectItinerary);
   readonly isLoading = this.store.selectSignal(selectRouteLoading);
   readonly error = this.store.selectSignal(selectRouteError);
-  readonly ConnectionType = ConnectionType;
+  private readonly language = this.store.selectSignal(selectLanguage);
 
-  /**
-   * Whether a transfer indicator should be shown after the given segment index.
-   */
-  isTransfer(index: number): boolean {
-    const segments = this.route()?.segments;
-    if (!segments || index >= segments.length - 1) return false;
-
-    const current = segments[index];
-    const next = segments[index + 1];
-
-    return (
-      current.type !== next.type ||
-      current.lineId !== next.lineId
-    );
-  }
-
-  onClose(): void {
-    this.store.dispatch(clearRoute());
-  }
-
-  onShare(): void {
-    this.shareService.shareCurrentRoute();
-  }
+  /** Trains to change for, including on the same line. -1 when there is no train at all. */
+  readonly changes = computed(() => rideCount(this.steps()) - 1);
+  readonly changesKey = computed(
+    () => ['ROUTE.ON_FOOT', 'ROUTE.DIRECT', 'ROUTE.ONE_CHANGE'][this.changes() + 1] ?? 'ROUTE.CHANGES',
+  );
+  readonly milliseconds = computed(() => new Intl.NumberFormat(this.language(), { maximumFractionDigits: 2 }));
 }

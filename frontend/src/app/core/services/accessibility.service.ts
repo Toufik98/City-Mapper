@@ -2,9 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { Store } from '@ngrx/store';
 import {
   METRO_LINE_COLORS,
-  METRO_LINE_TEXT_COLORS,
   DEFAULT_LINE_COLOR,
-  DEFAULT_TEXT_COLOR,
 } from '../constants/metro-lines';
 import { METRO_LINE_COLORS_ACCESSIBLE, METRO_LINE_DASH_PATTERNS } from '../constants/metro-lines-accessible';
 import { selectIsAccessible } from '../../store/ui/ui.selectors';
@@ -35,7 +33,7 @@ export class AccessibilityService {
    * Get the text color for optimal contrast on a line's background.
    */
   getTextColor(lineId: string): string {
-    return METRO_LINE_TEXT_COLORS[lineId] ?? DEFAULT_TEXT_COLOR;
+    return readableOn(this.getLineColor(lineId));
   }
 
   /**
@@ -55,4 +53,14 @@ export class AccessibilityService {
   get isAccessibilityMode(): boolean {
     return this.isAccessible();
   }
+}
+
+/** Black or white, whichever contrasts more with the background (WCAG 2 formula). */
+export function readableOn(background: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(background.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (luminance + 0.05) > (luminance + 0.05) / 0.05 ? '#FFFFFF' : '#000000';
 }

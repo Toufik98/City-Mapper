@@ -1,5 +1,7 @@
 import { createAction, props } from '@ngrx/store';
 import { Station } from '../../core/models/station.model';
+import { StationConnection } from '../../core/models/connection.model';
+import { TripError } from '../../core/models/route.model';
 
 // Load all stations
 export const loadStations = createAction('[Station] Load Stations');
@@ -9,22 +11,11 @@ export const loadStationsSuccess = createAction(
 );
 export const loadStationsFailure = createAction(
   '[Station] Load Stations Failure',
-  props<{ error: string }>()
+  props<{ error: TripError }>()
 );
 
-// Search stations
-export const searchStations = createAction(
-  '[Station] Search Stations',
-  props<{ query: string }>()
+// Track links, loaded along with the stations. Journeys still work without them.
+export const loadConnectionsSuccess = createAction(
+  '[Station] Load Connections Success',
+  props<{ connections: StationConnection[] }>()
 );
-export const searchStationsSuccess = createAction(
-  '[Station] Search Stations Success',
-  props<{ results: Station[] }>()
-);
-export const searchStationsFailure = createAction(
-  '[Station] Search Stations Failure',
-  props<{ error: string }>()
-);
-
-// Clear search
-export const clearSearch = createAction('[Station] Clear Search');

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, Output, EventEmitter } from '@angular/core';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,17 +17,12 @@ import { RecentSearchService, RecentSearch } from '../../core/services/recent-se
   template: `
     @if (recentSearches().length > 0) {
       <div class="recent-searches">
-        <div class="recent-header">
-          <span class="recent-title">{{ 'SEARCH.RECENT' | translate }}</span>
-          <button mat-icon-button (click)="clearAll()" class="clear-btn"
-                  [attr.aria-label]="'SEARCH.CLEAR_HISTORY' | translate">
-            <mat-icon>delete_sweep</mat-icon>
-          </button>
-        </div>
+        <details [open]="startsOpen">
+        <summary class="recent-title">{{ 'SEARCH.RECENT' | translate }} ({{ recentSearches().length }})</summary>
         <mat-divider />
-        <mat-nav-list>
+        <mat-nav-list [attr.aria-label]="'SEARCH.RECENT' | translate">
           @for (search of recentSearches(); track search.timestamp) {
-            <mat-list-item (click)="select(search)">
+            <button mat-list-item (click)="select(search)">
               <mat-icon matListItemIcon>history</mat-icon>
               <span matListItemTitle class="search-route">
                 {{ search.departureName }}
@@ -35,9 +30,14 @@ import { RecentSearchService, RecentSearch } from '../../core/services/recent-se
               <span matListItemLine class="search-destination">
                 → {{ search.arrivalName }}
               </span>
-            </mat-list-item>
+            </button>
           }
         </mat-nav-list>
+        <button mat-button (click)="clearAll()" class="clear-btn">
+          <mat-icon>delete_sweep</mat-icon>
+          {{ 'SEARCH.CLEAR_HISTORY' | translate }}
+        </button>
+        </details>
       </div>
     }
   `,
@@ -46,14 +46,10 @@ import { RecentSearchService, RecentSearch } from '../../core/services/recent-se
       margin-top: var(--cm-spacing-sm);
     }
 
-    .recent-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 var(--cm-spacing-md);
-    }
-
     .recent-title {
+      padding: 12px var(--cm-spacing-md);
+      min-height: 44px;
+      cursor: pointer;
       font-size: 13px;
       font-weight: 600;
       color: var(--cm-on-surface-variant);
@@ -65,6 +61,13 @@ import { RecentSearchService, RecentSearch } from '../../core/services/recent-se
       color: var(--cm-on-surface-variant);
     }
 
+    button[mat-list-item] {
+      width: 100%;
+      border: 0;
+      background: none;
+      text-align: left;
+    }
+
     .search-route {
       font-weight: 500;
     }
@@ -73,17 +76,15 @@ import { RecentSearchService, RecentSearch } from '../../core/services/recent-se
       color: var(--cm-on-surface-variant);
       font-size: 13px;
     }
-
-    mat-list-item {
-      cursor: pointer;
-    }
   `],
 })
 export class RecentSearchesComponent {
   @Output() searchSelected = new EventEmitter<RecentSearch>();
 
   private readonly recentService = inject(RecentSearchService);
-  readonly recentSearches = signal<RecentSearch[]>(this.recentService.getAll());
+  readonly recentSearches = this.recentService.searches;
+  /** Folded on small screens, where the list would push the map out of sight. */
+  readonly startsOpen = window.matchMedia?.('(min-width: 769px)').matches ?? true;
 
   select(search: RecentSearch): void {
     this.searchSelected.emit(search);
@@ -91,11 +92,5 @@ export class RecentSearchesComponent {
 
   clearAll(): void {
     this.recentService.clear();
-    this.recentSearches.set([]);
-  }
-
-  /** Refresh the list (call after a new search is added) */
-  refresh(): void {
-    this.recentSearches.set(this.recentService.getAll());
   }
 }

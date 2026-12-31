@@ -16,10 +16,11 @@ const mockStation = (id: number, name: string) => ({
 const mockRoute = {
   segments: [],
   totalDurationSeconds: 600,
-  totalTransfers: 1,
-  algorithm: 'astar',
+  algorithm: 'A*',
   computationTimeMs: 5,
 };
+
+const opened = RouteActions.openRoute({ fromId: 1, toId: 2, algorithm: Algorithm.DIJKSTRA });
 
 describe('Route Reducer', () => {
   it('should return the initial state', () => {
@@ -27,10 +28,10 @@ describe('Route Reducer', () => {
     expect(result).toEqual(initialRouteState);
   });
 
-  it('should set departure on setDeparture', () => {
+  it('should set departure and drop the route it no longer matches', () => {
     const station = mockStation(1, 'Châtelet');
     const result = routeReducer(
-      initialRouteState,
+      { ...initialRouteState, currentRoute: mockRoute },
       RouteActions.setDeparture({ station })
     );
     expect(result.departure).toEqual(station);
@@ -46,6 +47,16 @@ describe('Route Reducer', () => {
     expect(result.arrival).toEqual(station);
   });
 
+  it('should clear a station', () => {
+    const state: RouteState = {
+      ...initialRouteState,
+      departure: mockStation(1, 'Châtelet'),
+      arrival: mockStation(2, 'Nation'),
+    };
+    expect(routeReducer(state, RouteActions.setDeparture({ station: null })).departure).toBeNull();
+    expect(routeReducer(state, RouteActions.setArrival({ station: null })).arrival).toBeNull();
+  });
+
   it('should swap departure and arrival', () => {
     const dep = mockStation(1, 'Châtelet');
     const arr = mockStation(2, 'Nation');
@@ -59,24 +70,6 @@ describe('Route Reducer', () => {
     expect(result.arrival).toEqual(dep);
   });
 
-  it('should clear departure', () => {
-    const state: RouteState = {
-      ...initialRouteState,
-      departure: mockStation(1, 'Châtelet'),
-    };
-    const result = routeReducer(state, RouteActions.clearDeparture());
-    expect(result.departure).toBeNull();
-  });
-
-  it('should clear arrival', () => {
-    const state: RouteState = {
-      ...initialRouteState,
-      arrival: mockStation(2, 'Nation'),
-    };
-    const result = routeReducer(state, RouteActions.clearArrival());
-    expect(result.arrival).toBeNull();
-  });
-
   it('should set algorithm', () => {
     const result = routeReducer(
       initialRouteState,
@@ -85,40 +78,37 @@ describe('Route Reducer', () => {
     expect(result.algorithm).toBe(Algorithm.DIJKSTRA);
   });
 
-  it('should set loading on computeRoute', () => {
-    const result = routeReducer(
-      initialRouteState,
-      RouteActions.computeRoute()
-    );
-    expect(result.loading).toBe(true);
-    expect(result.error).toBeNull();
-    expect(result.currentRoute).toBeNull();
+  it('should wait on openRoute, with the algorithm of the link', () => {
+    const result = routeReducer({ ...initialRouteState, currentRoute: mockRoute, error: 'SERVER' }, opened);
+    expect(result).toMatchObject({ loading: true, error: null, currentRoute: null, algorithm: Algorithm.DIJKSTRA });
   });
 
-  it('should set route on computeRouteSuccess', () => {
+  it('should set route on openRouteSuccess', () => {
     const result = routeReducer(
       { ...initialRouteState, loading: true },
-      RouteActions.computeRouteSuccess({ route: mockRoute })
+      RouteActions.openRouteSuccess({ route: mockRoute })
     );
     expect(result.currentRoute).toEqual(mockRoute);
     expect(result.loading).toBe(false);
   });
 
-  it('should set error on computeRouteFailure', () => {
+  it('should set error on openRouteFailure', () => {
     const result = routeReducer(
       { ...initialRouteState, loading: true },
-      RouteActions.computeRouteFailure({ error: 'No route found' })
+      RouteActions.openRouteFailure({ error: 'NO_ROUTE' })
     );
-    expect(result.error).toBe('No route found');
+    expect(result.error).toBe('NO_ROUTE');
     expect(result.loading).toBe(false);
   });
 
-  it('should clear route on clearRoute', () => {
+  it('should clear route on clearRoute, even a pending one', () => {
     const state: RouteState = {
       ...initialRouteState,
       currentRoute: mockRoute,
+      loading: true,
     };
     const result = routeReducer(state, RouteActions.clearRoute());
     expect(result.currentRoute).toBeNull();
+    expect(result.loading).toBe(false);
   });
 });

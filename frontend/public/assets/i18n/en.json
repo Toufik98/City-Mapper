@@ -1,83 +1,92 @@
 {
+  "LINE": "Line {{line}}",
   "APP": {
-    "TITLE": "City Mapper — Paris Metro",
-    "SUBTITLE": "Find the fastest route"
+    "NAME": "City Mapper",
+    "SCOPE": "Paris Metro",
+    "SUBTITLE": "From one station to another",
+    "TOGGLE_PANEL": "Show or hide the search"
   },
   "SEARCH": {
     "DEPARTURE": "Departure station",
     "ARRIVAL": "Arrival station",
-    "DEPARTURE_PLACEHOLDER": "Search for a departure station...",
-    "ARRIVAL_PLACEHOLDER": "Search for an arrival station...",
-    "FIND_ROUTE": "Find Route",
-    "COMPUTING": "Computing route...",
+    "PLACEHOLDER": "Station name",
+    "FIND_ROUTE": "Find a route",
+    "COMPUTING": "Computing the route…",
     "SWAP": "Swap departure and arrival",
     "VOICE_INPUT": "Voice search",
-    "VOICE_LISTENING": "Listening...",
-    "VOICE_NOT_SUPPORTED": "Voice search is not supported in your browser",
-    "CLEAR": "Clear",
+    "VOICE_LISTENING": "Listening…",
+    "CLEAR_FIELD": "Clear: {{field}}",
+    "SEARCHING": "Searching…",
     "NO_RESULTS": "No stations found",
+    "FAILED": "Search is unavailable. Try again in a moment.",
+    "PICK_ONE": "Choose a station from the list.",
     "MIN_CHARS": "Type at least 2 characters",
     "RECENT": "Recent searches",
     "CLEAR_HISTORY": "Clear history"
   },
   "ROUTE": {
-    "TITLE": "Route Details",
-    "TOTAL_DURATION": "Total duration",
-    "TRANSFERS": "transfer(s)",
-    "STATIONS": "station(s)",
-    "ALGORITHM": "Algorithm",
-    "COMPUTATION_TIME": "Computed in",
-    "MS": "ms",
-    "NO_ROUTE": "No route found between these stations",
-    "SEGMENT": {
-      "RIDE": "Line {{line}}: {{from}} → {{to}}",
-      "TRANSFER": "Transfer to Line {{line}}",
-      "WALK": "Walk to {{station}}",
-      "DURATION": "{{minutes}} min {{seconds}} s"
-    },
-    "SUMMARY": {
-      "FASTEST": "Fastest",
-      "FEWEST_TRANSFERS": "Fewest transfers"
-    }
+    "TITLE": "Your route",
+    "CLOSE": "Close the route",
+    "FOUND": "Route found from {{from}} to {{to}}, theoretical duration: {{duration}}.",
+    "THEORETICAL": "in theory",
+    "ON_FOOT": "On foot all the way",
+    "DIRECT": "No change",
+    "ONE_CHANGE": "1 change",
+    "CHANGES": "{{count}} changes",
+    "DIRECTION": "Towards {{stations}}",
+    "BOARD": "Board at",
+    "GET_OFF": "Get off at",
+    "STOP": "1 stop",
+    "STOPS": "{{count}} stops",
+    "CHANGE": "Change at {{station}}",
+    "CHANGE_ON_FOOT": "Walk to {{station}}",
+    "CHANGE_DIRECTION": "Change direction at {{station}}",
+    "NOTE": "Computed from fixed travel times. Waiting on the platform, timetables and disruptions are not included.",
+    "ALGORITHM": "Algorithm: {{name}}",
+    "COMPUTATION_TIME": "computed in {{time}} ms"
   },
   "MAP": {
-    "LEGEND": "Metro Lines",
+    "LABEL": "Metro map. The search and the route details give the same information as text.",
+    "LEGEND": "Metro lines",
     "ZOOM_IN": "Zoom in",
     "ZOOM_OUT": "Zoom out",
-    "CENTER": "Center on Paris"
+    "DEPARTURE": "Departure",
+    "ARRIVAL": "Arrival"
   },
   "SETTINGS": {
     "TITLE": "Settings",
+    "CLOSE": "Close settings",
     "LANGUAGE": "Language",
     "ACCESSIBILITY": "Accessibility",
     "COLORBLIND_MODE": "Colorblind mode",
     "COLORBLIND_DESCRIPTION": "Uses high-contrast colors and line patterns",
     "DARK_MODE": "Dark mode",
-    "DARK_MODE_DESCRIPTION": "Switch to dark color scheme",
     "ALGORITHM": {
       "TITLE": "Algorithm",
       "DIJKSTRA": "Dijkstra",
-      "A_STAR": "A* (recommended)",
-      "CONTRACTION_HIERARCHIES": "Contraction Hierarchies",
-      "PARETO": "Multi-criteria (Pareto)"
+      "A_STAR": "A* (default)"
     }
   },
   "ERRORS": {
-    "NETWORK": "Network error. Please check your connection.",
-    "SERVER": "Server error. Please try again later.",
-    "NOT_FOUND": "Station not found.",
-    "UNKNOWN": "An unexpected error occurred.",
-    "PAGE_NOT_FOUND": "This station doesn't exist",
+    "NETWORK": "The service cannot be reached. Check your connection.",
+    "SERVER": "The service is not responding properly. Try again in a moment.",
+    "NO_ROUTE": "No route links these two stations.",
+    "SAME_STATION": "Departure and arrival are the same station. Change one of them.",
+    "UNKNOWN_DEPARTURE": "The departure station in this link is not in the network. Choose another one.",
+    "UNKNOWN_ARRIVAL": "The arrival station in this link is not in the network. Choose another one.",
+    "UNKNOWN_BOTH": "The stations in this link are not in the network. Choose a departure and an arrival.",
+    "RETRY": "Try again",
+    "PAGE_NOT_FOUND": "This page doesn't exist",
     "PAGE_NOT_FOUND_HINT": "The page you're looking for seems to have switched lines.",
     "BACK_TO_MAP": "Back to the map"
   },
   "SHARE": {
-    "SHARE_ROUTE": "Share route",
-    "COPIED": "Route link copied to clipboard!"
+    "SHARE_ROUTE": "Share the route",
+    "COPIED": "Route link copied",
+    "COPY_FAILED": "Could not copy. Here is the link: {{url}}"
   },
-  "DURATION": {
-    "HOURS": "h",
-    "MINUTES": "min",
-    "SECONDS": "s"
+  "CREDITS": {
+    "NETWORK": "Theoretical, frozen network, not real time. Extensions opened since December 2020 (lines 4, 11, 12 and 14) are missing.",
+    "DATA": "Data: RATP and Île-de-France Mobilités. Map drawn with Leaflet from that data."
   }
 }

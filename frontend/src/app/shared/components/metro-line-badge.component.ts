@@ -1,11 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
 import { AccessibilityService } from '../../core/services/accessibility.service';
-import {
-  METRO_LINE_COLORS,
-  METRO_LINE_TEXT_COLORS,
-  DEFAULT_LINE_COLOR,
-  DEFAULT_TEXT_COLOR,
-} from '../../core/constants/metro-lines';
+import { TranslateModule } from '@ngx-translate/core';
+import { lineLabel } from '../../core/utils/metro-line';
 
 /**
  * Colored circle badge displaying a metro line number.
@@ -16,13 +12,14 @@ import {
 @Component({
   selector: 'app-metro-line-badge',
   standalone: true,
+  imports: [TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
       class="line-badge"
       [style.background-color]="backgroundColor"
       [style.color]="textColor"
-      [attr.aria-label]="'Line ' + lineId"
+      [attr.aria-label]="'LINE' | translate: { line: lineLabel(lineId) }"
       role="img">
       {{ displayId }}
     </span>
@@ -55,8 +52,10 @@ export class MetroLineBadgeComponent {
   @Input({ required: true }) lineId!: string;
   @Input() size: 'small' | 'large' = 'small';
 
+  readonly lineLabel = lineLabel;
+
   get displayId(): string {
-    return this.lineId.replace('bis', 'b');
+    return this.lineId.replace('B', 'b');
   }
 
   get backgroundColor(): string {
@@ -64,6 +63,6 @@ export class MetroLineBadgeComponent {
   }
 
   get textColor(): string {
-    return METRO_LINE_TEXT_COLORS[this.lineId] ?? DEFAULT_TEXT_COLOR;
+    return this.accessibility.getTextColor(this.lineId);
   }
 }

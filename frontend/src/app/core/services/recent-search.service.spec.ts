@@ -44,6 +44,12 @@ describe('RecentSearchService', () => {
     expect(results[0].departureId).toBe(1); // Most recent
   });
 
+  it('should deduplicate the same stations recorded from other platforms', () => {
+    service.add(1, 'Châtelet', 2, 'Nation');
+    service.add(7, 'Châtelet', 9, 'Nation');
+    expect(service.searches().map((s) => s.departureId)).toEqual([7]);
+  });
+
   it('should cap at 10 entries', () => {
     for (let i = 0; i < 15; i++) {
       service.add(i, `Station ${i}`, i + 100, `Station ${i + 100}`);
