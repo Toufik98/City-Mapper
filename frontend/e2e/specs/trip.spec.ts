@@ -78,17 +78,20 @@ test('works with the keyboard alone', async ({ page, isMobile }) => {
   await page.goto('./');
   await page.keyboard.press('/');
   await page.keyboard.type('chatelet');
-  await expect(page.getByRole('option', { disabled: false }).first()).toBeVisible();
+  // The first one is made active just after the list is drawn
+  await expect(page.locator('.mat-mdc-option-active')).toContainText('Châtelet');
   await page.keyboard.press('Enter');
   await field(page, 'arrivée').focus();
   await page.keyboard.type('nation');
   await expect(page.getByRole('option', { disabled: false })).toHaveCount(3);
-  // The first one is made active just after the list is drawn
   await expect(page.locator('.mat-mdc-option-active')).toContainText('Nation');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(field(page, 'arrivée')).toHaveValue('Nationale');
-  await page.getByRole('button', { name: 'Trouver un trajet' }).press('Enter');
+  const find = page.getByRole('button', { name: 'Trouver un trajet' });
+  // A key does not wait for the button, unlike a click: it would go to the field
+  await expect(find).toBeEnabled();
+  await find.press('Enter');
   await expect(trip(page).getByRole('listitem').first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(trip(page)).toHaveCount(0);
@@ -240,11 +243,19 @@ test('describes a change of direction without making up its duration', async ({ 
   await expect(trip(page)).not.toContainText('ne disent pas');
 });
 
-test('does not claim that the train must be left on the loop of line 7bis', async ({ page }) => {
+test('does not claim that the train must be left at Pré-Saint-Gervais', async ({ page }) => {
   // Place des Fêtes to Danube, through Pré-Saint-Gervais
   await page.goto('./route/1797/1635');
   await expect(trip(page)).toContainText("Les données ne disent pas s'il faut changer de train.");
 });
+
+for (const [name, path] of [['Danube to Place des Fêtes', '1635/1797'], ['Danube to Jourdain', '1635/1905'], ['Pré-Saint-Gervais to Place des Fêtes', '1756/1797']]) {
+  test(`has no doubt about the change at Botzaris, from ${name}`, async ({ page }) => {
+    await page.goto(`./route/${path}`);
+    await expect(trip(page)).toContainText('Changer de sens à Botzaris');
+    await expect(trip(page)).not.toContainText('ne disent pas');
+  });
+}
 
 test('leaves every named point of the journey clear of the legend', async ({ page }) => {
   await page.goto('./route/2009/1888');

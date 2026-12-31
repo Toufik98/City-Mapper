@@ -51,12 +51,42 @@ test('announces why there is no suggestion', async ({ page }) => {
   await expect(announced).toHaveText('Recherche indisponible. Réessayez dans un instant.');
 });
 
+for (const dark of [false, true]) {
+  test(`writes the messages of the list readably, ${dark ? 'dark' : 'light'}`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('cm-dark-mode', value), String(dark));
+    await page.goto('./');
+    for (const [text, message] of [['z', 'Tapez au moins'], ['zzzz', 'Aucune station'], ['porte', "D'autres stations"]]) {
+      await departure(page).fill(text);
+      const option = page.getByRole('option').filter({ hasText: message });
+      await expect(option).toBeVisible();
+      const contrast = await option.evaluate((element) => {
+        const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        const paint = (color: string, opacity = 1) => {
+          canvas.globalAlpha = opacity;
+          canvas.fillStyle = color;
+          canvas.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        let opacity = 1;
+        const words = element.querySelector('.mdc-list-item__primary-text')!;
+        for (let e: Element | null = words; e && !e.matches('[role=listbox]'); e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+        const back = paint(getComputedStyle(element.closest('[role=listbox]')!).backgroundColor);
+        const front = paint(getComputedStyle(words).color, opacity);
+        return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
+      });
+      expect(contrast, message).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
+
 test('keeps the focus near the journey that opens or closes', async ({ page }) => {
   await page.goto('./');
   for (const [field, text] of [[departure(page), 'chatelet'], [arrival(page), 'nation']] as const) {
     await field.fill(text);
     await page.getByRole('option', { disabled: false }).first().click();
   }
+  await expect(page.getByRole('button', { name: 'Trouver un trajet' })).toBeEnabled();
   await page.getByRole('button', { name: 'Trouver un trajet' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Votre trajet' })).toBeFocused();
   await expect(trip(page)).toContainText('Ligne 14');
@@ -71,12 +101,16 @@ test('leaves the focus alone when a link opens a journey', async ({ page }) => {
 });
 
 test('prints the whole journey, its note and the credits', async ({ page }) => {
-  // A journey longer than a page
   await page.addInitScript(() => localStorage.setItem('cm-dark-mode', 'true'));
-  await page.goto('./route/1651/1846');
-  await expect(trip(page).getByText('Descente').last()).toBeVisible();
-  const pages = (await page.pdf({ format: 'A4' })).toString('latin1').match(/\/Type\s*\/Page\b/g) ?? [];
-  expect(pages.length).toBeGreaterThan(1);
+  const countPages = async (path: string) => {
+    await page.goto(path);
+    await expect(trip(page).getByText('Descente').last()).toBeVisible();
+    return (await page.pdf({ format: 'A4' })).toString('latin1').match(/\/Type\s*\/Page\b/g)?.length;
+  };
+  // Nation to Opéra: the credits fit under the journey, instead of alone on a second page
+  expect(await countPages('./route/1651/1846')).toBe(1);
+  // Pointe du Lac to Asnières-Gennevilliers Les Courtilles: longer than a page
+  expect(await countPages('./route/3343819/1662797')).toBeGreaterThan(1);
 
   await page.emulateMedia({ media: 'print' });
   const cut = await page.evaluate(() => {
@@ -119,6 +153,28 @@ test('tells lines apart by more than their colour in colour-blind mode', async (
   await page.goto(LINK);
   await expect(page.locator('.cm-line-number.on-route')).toHaveText(['14', '1']);
 });
+
+for (const path of ['1651/1846', '1964/1752', '2036/2371']) {
+  test(`keeps line numbers clear of points and names on route ${path}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('cm-accessibility', 'true'));
+    await page.goto(`./route/${path}`);
+    await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Arrivée' })).toBeVisible();
+    const { numbers, covered } = await page.evaluate(() => {
+      const boxes = (selector: string) => [...document.querySelectorAll(selector)]
+        .filter((e) => getComputedStyle(e).visibility === 'visible')
+        .map((e) => ({ name: e.textContent || e.getAttribute('fill') || e.className.toString(), box: e.getBoundingClientRect() }));
+      const numbers = boxes('.cm-line-number.on-route');
+      // Departure, arrival and changes are the marks 3 px thick
+      const others = boxes('.leaflet-tooltip, .leaflet-control-zoom, .cm-legend-control, .leaflet-overlay-pane path[fill="#00853E"], .leaflet-overlay-pane path[fill="#C62828"], .leaflet-overlay-pane path[stroke="#333333"][stroke-width="3"]');
+      const covered = numbers.flatMap((a, i) => [...others, ...numbers.slice(i + 1)]
+        .filter((b) => a.box.left < b.box.right && b.box.left < a.box.right && a.box.top < b.box.bottom && b.box.top < a.box.bottom)
+        .map((b) => `${a.name} / ${b.name}`));
+      return { numbers: numbers.length, covered };
+    });
+    expect(covered).toEqual([]);
+    expect(numbers).toBeGreaterThan(0);
+  });
+}
 
 test('gives every control the size of a finger', async ({ page }) => {
   await page.route('**/api/route', (route) => route.fulfill({ status: 502, body: '' }));
