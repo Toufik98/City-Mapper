@@ -38,7 +38,7 @@ test('finds a journey from names typed without accents, and tells it line by lin
 
   await trip(page).getByText('2 arrêts').click();
   await expect(trip(page).getByText('Reuilly-Diderot')).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Trajet trouvé de Châtelet à Nation');
+  await expect(page.getByRole('status').first()).toContainText('Trajet trouvé de Châtelet à Nation');
 });
 
 test('offers one entry per station, with its lines', async ({ page }) => {
@@ -83,6 +83,8 @@ test('works with the keyboard alone', async ({ page, isMobile }) => {
   await field(page, 'arrivée').focus();
   await page.keyboard.type('nation');
   await expect(page.getByRole('option', { disabled: false })).toHaveCount(3);
+  // The first one is made active just after the list is drawn
+  await expect(page.locator('.mat-mdc-option-active')).toContainText('Nation');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(field(page, 'arrivée')).toHaveValue('Nationale');
@@ -188,13 +190,13 @@ test('says so when the network of stations cannot be loaded', async ({ page }) =
 
 test('fills the fields from the map', async ({ page }) => {
   await page.goto('./');
-  await page.locator('path.leaflet-interactive').first().waitFor();
+  await page.locator('path.cm-station').first().waitFor();
   // A station that nothing covers, neither the panel nor the legend
   const spot = await page.evaluate(() => {
-    for (const marker of document.querySelectorAll('path.leaflet-interactive')) {
+    for (const marker of document.querySelectorAll('path.cm-station')) {
       const { x, y, width } = marker.getBoundingClientRect();
       const center = { x: x + width / 2, y: y + width / 2 };
-      if (document.elementFromPoint(center.x, center.y) === marker) return center;
+      if (document.elementFromPoint(center.x, center.y)?.matches('.map-container')) return center;
     }
     return null;
   });
