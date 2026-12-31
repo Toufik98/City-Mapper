@@ -44,7 +44,7 @@ DIJKSTRA(graph, start, end):
 ### Complexity
 - **Time:** O((V + E) log V) where V = stations, E = connections
 - **Space:** O(V) for dist, parent, visited maps
-- **RATP dataset:** V ≈ 760, E ≈ 2428 → typically < 1ms
+- **RATP dataset:** V = 759 platforms, E = 2,423 links. Over every pair of stations, both algorithms together: median 0.7 ms, 95th percentile 2.2 ms (server in a container on a laptop, four requests at a time)
 
 ---
 
@@ -66,8 +66,8 @@ Where:
 
 ### Admissibility
 The heuristic is **admissible** (never overestimates) because:
-- We divide the straight-line distance by the maximum possible metro speed (80 km/h)
-- The actual travel time is always ≥ straight-line distance / max_speed
+- We divide the straight-line distance by 80 km/h
+- The fastest link in the data reaches 67.9 km/h in a straight line (Montparnasse-Bienvenue to Vavin, 30 s); a unit test checks every link
 - Therefore: h(n) ≤ actual_cost(n, goal) ∀n
 
 ### Fallback Behavior
@@ -76,11 +76,29 @@ When stations lack geographic coordinates (lat/lng = 0), the heuristic returns 0
 ### Complexity
 - **Time:** O((V + E) log V) worst case — same as Dijkstra, but typically explores **fewer nodes**
 - **Space:** O(V)
-- **Performance improvement:** 30-60% fewer nodes explored on average for geographically distant stations
+- **Measured gain:** over the 90,902 ordered pairs of stations, A* explores 18.8% fewer platforms than Dijkstra (median; 7.4% for the first decile, 31.1% for the ninth). It never explores more, and saves nothing on 1,009 pairs. `GET /api/route/exploration` shows both searches
 
 ---
 
-## 3. LRU Cache
+## 3. From platforms to a journey
+
+A station has one platform per line and direction. The type of a link comes from the names and lines at both ends:
+
+| Names | Lines | Type | Links |
+|-------|-------|------|-------|
+| different | same | `RIDE` | 731 |
+| same | different | `TRANSFER` | 892 |
+| same | same | `REVERSAL` | 752 |
+| different | different | `WALK` | 48 |
+
+- **Reversals.** The two platforms of a line are linked at no cost, so a shortest path often crosses the opposite platform on its way to another line. The route only reports a `REVERSAL` when the trains before and after are on the same line, and a `TRANSFER` otherwise. 1,176 of the 90,902 ordered pairs of stations need one, at the forks (La Fourche, Maison Blanche) and around the one-way loops of lines 7bis and 10.
+- **Pré-Saint-Gervais (7bis).** The trip from Place des Fêtes to Danube is reported as a `REVERSAL` there. The data gives 0 s and does not say whether travellers can stay on board.
+- **Direction.** The rides are followed from the stop reached to the end of the line. Before a fork, every branch still ahead is listed.
+- **Line 4.** The source file attaches four 30-second rides to the platforms of the opposite direction: Simplon to Porte de Clignancourt, Simplon to Marcadet-Poissonniers, Denfert-Rochereau to Mouton-Duvernet and Montparnasse-Bienvenue to Vavin. They are moved to the right platforms on loading, where they replace a slower ride: hence 2,423 links from 2,427 lines. No travel time changes.
+
+---
+
+## 4. LRU Cache
 
 ### Purpose
 Caches computed route results to avoid redundant pathfinding computations. Keyed by (start_id, end_id, algorithm).

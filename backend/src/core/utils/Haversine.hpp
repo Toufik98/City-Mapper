@@ -44,10 +44,9 @@ inline double haversine_distance(double lat1, double lon1, double lat2, double l
 }
 
 /// @brief Estimates travel time in seconds based on geographic distance.
-/// @details Uses a conservative average metro speed to ensure admissibility.
-/// Paris Metro average speed ≈ 20-25 km/h including stops.
-/// We use 80 km/h, the network's top speed: some express links in the data
-/// (Gare de Lyon - Châtelet) exceed 65 km/h, so a lower bound would overestimate.
+/// @details Assumes 80 km/h in a straight line. This is a margin, not a real train speed: the
+/// fastest link in the data (Montparnasse-Bienvenue to Vavin, 30 s) reaches 67.9 km/h, and a
+/// bound below that could make A* miss the shortest route. A test checks every link.
 ///
 /// @param distance_meters Distance in meters.
 /// @return Estimated travel time in seconds (lower bound).

@@ -9,12 +9,12 @@ namespace city_mapper {
 
 /// @brief A* pathfinding with geographic distance heuristic.
 /// @details Uses the Haversine formula to compute a straight-line distance
-/// lower bound as the heuristic function h(n). This is admissible because
-/// the straight-line distance / max_metro_speed never overestimates the actual travel time.
+/// lower bound as the heuristic function h(n). This is admissible because no link in the
+/// data is faster, in a straight line, than the speed assumed.
 ///
 /// **Complexity:**
-/// - Time:  O((V + E) log V) — same worst-case as Dijkstra, but typically
-///   explores far fewer nodes due to heuristic guidance.
+/// - Time:  O((V + E) log V) — same worst-case as Dijkstra, but never
+///   closes more platforms on this network.
 /// - Space: O(V) for distance, parent, and visited data structures.
 ///
 /// **Fallback:** If stations lack geographic coordinates (latitude/longitude = 0),

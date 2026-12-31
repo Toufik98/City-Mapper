@@ -4,7 +4,7 @@
 # Services:
 #   - traefik:  Reverse proxy + automatic HTTPS + routing
 #   - backend:  C++ Drogon REST API (port 8080)
-#   - frontend: Angular 19 app served by nginx (port 80)
+#   - frontend: Angular 21 app served by nginx (port 80)
 # ============================================================
 
 services:
