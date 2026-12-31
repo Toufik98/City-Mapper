@@ -158,9 +158,9 @@ std::vector<SearchResult> Graph::search_stations(const std::string& query, size_
         if (it != seen.end()) {
             // Already seen this station name — just add the line ID
             it->second.line_ids.insert(station.line_id);
-            // Keep best score
-            if (score < it->second.score) {
-                it->second.score = score;
+            it->second.score = std::min(score, it->second.score);
+            // The smallest platform ID identifies the station
+            if (id < it->second.station->id) {
                 it->second.station = &station;
             }
         } else {

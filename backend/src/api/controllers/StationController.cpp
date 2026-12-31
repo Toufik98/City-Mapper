@@ -5,6 +5,8 @@
 
 #include <json/json.h>
 
+#include <set>
+
 #include "../../core/graph/Graph.hpp"
 
 namespace city_mapper {
@@ -62,8 +64,8 @@ void StationController::getById(
     return;
   }
 
-  auto station = g_graph->get_station(id);
-  if (!station.has_value()) {
+  const auto platforms = g_graph->platforms_of(id);
+  if (platforms.empty()) {
     Json::Value error;
     error["error"] = "Station not found";
     error["id"] = static_cast<Json::UInt64>(id);
@@ -73,9 +75,18 @@ void StationController::getById(
     return;
   }
 
-  auto resp = drogon::HttpResponse::newHttpJsonResponse(
-      station_to_json(station.value()));
-  callback(resp);
+  // Any platform designates its station, identified by the smallest ID.
+  Json::Value json = station_to_json(*g_graph->get_station(platforms.front()));
+  std::set<std::string> lines;
+  for (uint64_t platform : platforms) {
+    lines.insert(g_graph->get_station(platform)->line_id);
+  }
+  json["lines"] = Json::Value(Json::arrayValue);
+  for (const auto &line : lines) {
+    json["lines"].append(line);
+  }
+
+  callback(drogon::HttpResponse::newHttpJsonResponse(json));
 }
 
 void StationController::search(

@@ -17,7 +17,7 @@ namespace city_mapper {
 
 /// @brief A deduplicated search result grouping a station with all its metro lines.
 struct SearchResult {
-    Station station;              ///< Representative station data (first match).
+    Station station;              ///< Platform with the smallest ID, which identifies the station.
     std::vector<std::string> lines; ///< All line IDs this station belongs to.
 };
 
