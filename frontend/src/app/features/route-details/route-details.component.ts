@@ -65,7 +65,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
         @defer (on immediate) {
           <app-exploration (closed)="closeExploration()" />
         } @error {
-          <p>{{ 'ERRORS.NETWORK' | translate }}</p>
+          <p role="alert">{{ 'ERRORS.NETWORK' | translate }}</p>
           <button mat-stroked-button (click)="closeExploration()">{{ 'EXPLORATION.BACK' | translate }}</button>
         }
       } @else if (route(); as found) {
@@ -88,7 +88,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
             · {{ 'ROUTE.COMPUTATION_TIME' | translate: { time: milliseconds().format(found.computationTimeMs) } }}
           }
         </p>
-        <button mat-stroked-button class="explore" #explore (click)="exploration.open()">{{ 'EXPLORATION.OPEN' | translate }}</button>
+        <button mat-stroked-button class="explore" #explore (click)="openExploration(title)">{{ 'EXPLORATION.OPEN' | translate }}</button>
       }
     </mat-card>
   `,
@@ -206,6 +206,12 @@ export class RouteDetailsComponent {
     return found.length ? found : [{ key: 'ROUTE.DIRECT', count: 0 }];
   });
   readonly milliseconds = computed(() => new Intl.NumberFormat(this.language(), { maximumFractionDigits: 2 }));
+
+  openExploration(title: HTMLElement): void {
+    // The button goes away. The view takes the focus once loaded; if it cannot be, it stays here
+    title.focus({ preventScroll: true });
+    this.exploration.open();
+  }
 
   closeExploration(): void {
     this.exploration.close();

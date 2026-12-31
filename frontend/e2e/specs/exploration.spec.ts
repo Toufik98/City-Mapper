@@ -103,6 +103,62 @@ test('gives the journey and the focus back when closed', async ({ page }) => {
   await expect(explored(page)).toHaveCount(0);
 });
 
+test('keeps the focus on the step buttons at both ends', async ({ page }) => {
+  // Brochant to Guy-Môquet: 9 platforms
+  await open(page, './route/2009/1888');
+  for (const [name, before, end] of [['Quai suivant', '8', '9'], ['Quai précédent', '2', '1']]) {
+    await slider(page).fill(before);
+    const button = trip(page).getByRole('button', { name });
+    await button.press('Enter');
+    await expect(trip(page)).toContainText(`Quai ${end} sur 9`);
+    await expect(button).toBeDisabled();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(trip(page)).toContainText(`Quai ${end} sur 9`);
+  }
+});
+
+test('keeps the focus when the search is asked for again', async ({ page }) => {
+  await page.route('**/api/route/exploration**', (route) => route.fulfill({ status: 502, body: '' }));
+  await page.goto(LINK);
+  await trip(page).getByRole('button', { name: 'Voir le moteur chercher' }).click();
+  await expect(trip(page).getByRole('alert')).toBeVisible();
+  await page.unroute('**/api/route/exploration**');
+  await trip(page).getByRole('button', { name: 'Réessayer' }).press('Enter');
+  await expect(slider(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comment le moteur a cherché' })).toBeFocused();
+});
+
+test('says so, and keeps the focus, when the script of the view is missing', async ({ page, request }) => {
+  await page.route('**/*.js', async (route) => {
+    const body = await (await request.get(route.request().url())).text();
+    if (body.includes('explored-by')) await route.abort();
+    else await route.continue();
+  });
+  await page.goto(LINK);
+  await trip(page).getByRole('button', { name: 'Voir le moteur chercher' }).press('Enter');
+  await expect(trip(page).getByRole('alert')).toContainText('Impossible de joindre le service');
+  await expect(page.getByRole('heading', { name: 'Votre trajet' })).toBeFocused();
+  await trip(page).getByRole('button', { name: 'Revenir au trajet' }).press('Enter');
+  await expect(trip(page).getByRole('button', { name: 'Voir le moteur chercher' })).toBeFocused();
+});
+
+test('explains the marks of the map, and the steps that add none', async ({ page }) => {
+  // Saint-Augustin to Saint-Lazare: 7 platforms, among them a walk
+  await open(page, './route/1715/1722');
+  await expect(trip(page).getByRole('listitem')).toHaveText(['Station atteinte', 'Quai examiné']);
+  let marks = 0;
+  for (let step = 1; step <= 7; step++) {
+    await slider(page).fill(String(step));
+    await expect(trip(page)).toContainText(`Quai ${step} sur 7`);
+    const now = await explored(page).count();
+    const said = (await trip(page).locator('.now').innerText()).includes('station déjà marquée');
+    expect(said, `step ${step}`).toBe(now === marks);
+    marks = now;
+  }
+  expect(marks).toBe(4);
+});
+
 test('closes when another journey is shown', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Inverser départ et arrivée' }).click();

@@ -64,12 +64,15 @@
     "REACHED_ON_FOOT": "{{duration}} from the departure, on foot from {{station}}, line {{line}}",
     "REACHED_BY_CHANGE": "{{duration}} from the departure, by changing from line {{line}}",
     "REACHED_BY_REVERSAL": "{{duration}} from the departure, by changing direction at {{station}}",
+    "SAME_SPOT": "station already marked",
+    "LEGEND_REACHED": "Station reached",
+    "LEGEND_EXAMINED": "Platform being examined",
     "SLIDER": "Progress of the search",
     "PREVIOUS": "Previous platform",
     "NEXT": "Next platform",
     "PLAY": "Play",
     "PAUSE": "Pause",
-    "NOTE": "Dijkstra explores platforms by increasing travel time from the departure. A* adds an estimate of the time left, drawn from the straight-line distance. A station has one platform per line and direction, so it can come up several times. The order is the engine's own; the pace of the animation says nothing of its speed.",
+    "NOTE": "Dijkstra explores platforms by increasing travel time from the departure. A* adds an estimate of the time left, drawn from the straight-line distance. The coloured journey is the result, shown in advance. A station has one platform per line and direction, so it can come up several times. The order is the engine's own; the pace of the animation says nothing of its speed.",
     "BACK": "Back to the journey"
   },
   "MAP": {

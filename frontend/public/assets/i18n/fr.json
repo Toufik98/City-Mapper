@@ -64,12 +64,15 @@
     "REACHED_ON_FOOT": "À {{duration}} du départ, à pied depuis {{station}}, ligne {{line}}",
     "REACHED_BY_CHANGE": "À {{duration}} du départ, par correspondance, depuis la ligne {{line}}",
     "REACHED_BY_REVERSAL": "À {{duration}} du départ, en changeant de sens à {{station}}",
+    "SAME_SPOT": "station déjà marquée",
+    "LEGEND_REACHED": "Station atteinte",
+    "LEGEND_EXAMINED": "Quai examiné",
     "SLIDER": "Avancement de la recherche",
     "PREVIOUS": "Quai précédent",
     "NEXT": "Quai suivant",
     "PLAY": "Lecture",
     "PAUSE": "Pause",
-    "NOTE": "Dijkstra explore les quais par temps de trajet croissant depuis le départ. A* y ajoute une estimation du temps restant, tirée de la distance à vol d'oiseau. Une station a un quai par ligne et par sens, elle peut donc revenir plusieurs fois. L'ordre est celui du moteur ; le rythme de l'animation ne dit rien de sa vitesse.",
+    "NOTE": "Dijkstra explore les quais par temps de trajet croissant depuis le départ. A* y ajoute une estimation du temps restant, tirée de la distance à vol d'oiseau. Le trajet en couleur est le résultat, affiché d'avance. Une station a un quai par ligne et par sens, elle peut donc revenir plusieurs fois. L'ordre est celui du moteur ; le rythme de l'animation ne dit rien de sa vitesse.",
     "BACK": "Revenir au trajet"
   },
   "MAP": {

@@ -5,8 +5,9 @@ import { TranslateModule } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
 import { ExplorationService } from '../../core/services/exploration.service';
 import { lineLabel } from '../../core/utils/metro-line';
+import { Station } from '../../core/models/station.model';
 import { DurationPipe } from '../../shared/pipes/duration.pipe';
-import { selectAllStations } from '../../store/station/station.selectors';
+import { selectAllStations, selectStationByPlatform } from '../../store/station/station.selectors';
 
 /**
  * How the engine searched, platform by platform: figures, controls, and each step in words.
@@ -21,7 +22,7 @@ import { selectAllStations } from '../../store/station/station.selectors';
 
     @if (search.error(); as code) {
       <p class="failure" role="alert">{{ 'ERRORS.' + code | translate }}</p>
-      <button mat-stroked-button (click)="search.open()">{{ 'ERRORS.RETRY' | translate }}</button>
+      <button mat-stroked-button (click)="heading.focus(); search.open()">{{ 'ERRORS.RETRY' | translate }}</button>
     } @else if (search.exploration(); as found) {
       <fieldset>
         <legend class="visually-hidden">{{ 'SETTINGS.ALGORITHM.TITLE' | translate }}</legend>
@@ -38,7 +39,12 @@ import { selectAllStations } from '../../store/station/station.selectors';
 
       @if (current(); as now) {
         <p class="now" [attr.aria-live]="stepping() ? 'polite' : 'off'">
-          <span>{{ 'EXPLORATION.STEP' | translate: { step: search.step(), total: search.total() } }}</span>
+          <span>
+            {{ 'EXPLORATION.STEP' | translate: { step: search.step(), total: search.total() } }}
+            @if (now.sameSpot) {
+              · {{ 'EXPLORATION.SAME_SPOT' | translate }}
+            }
+          </span>
           <strong>{{ 'EXPLORATION.PLATFORM' | translate: { station: now.name, line: now.line } }}</strong>
           @if (now.from; as from) {
             <span>{{ reached() | translate: { duration: now.seconds | duration, station: from.name, line: from.line } }}</span>
@@ -53,7 +59,7 @@ import { selectAllStations } from '../../store/station/station.selectors';
              [attr.aria-valuetext]="('EXPLORATION.STEP' | translate: { step: search.step(), total: search.total() }) + ' ' + current()?.name">
 
       <div class="controls">
-        <button mat-icon-button (click)="move(-1)" [disabled]="search.step() <= 1" [attr.aria-label]="'EXPLORATION.PREVIOUS' | translate">
+        <button mat-icon-button (click)="move(-1)" [disabled]="search.step() <= 1" disabledInteractive [attr.aria-label]="'EXPLORATION.PREVIOUS' | translate">
           <mat-icon>skip_previous</mat-icon>
         </button>
         @if (search.canPlay()) {
@@ -62,10 +68,15 @@ import { selectAllStations } from '../../store/station/station.selectors';
             {{ (search.playing() ? 'EXPLORATION.PAUSE' : 'EXPLORATION.PLAY') | translate }}
           </button>
         }
-        <button mat-icon-button (click)="move(1)" [disabled]="search.step() >= search.total()" [attr.aria-label]="'EXPLORATION.NEXT' | translate">
+        <button mat-icon-button (click)="move(1)" [disabled]="search.step() >= search.total()" disabledInteractive [attr.aria-label]="'EXPLORATION.NEXT' | translate">
           <mat-icon>skip_next</mat-icon>
         </button>
       </div>
+
+      <ul class="legend">
+        <li><i class="reached"></i>{{ 'EXPLORATION.LEGEND_REACHED' | translate }}</li>
+        <li><i class="examined"></i>{{ 'EXPLORATION.LEGEND_EXAMINED' | translate }}</li>
+      </ul>
 
       <p>
         {{ (fewer() ? 'EXPLORATION.FEWER' : 'EXPLORATION.SAME') | translate: { dijkstra: counts()[0], aStar: counts()[1], fewer: fewer() } }}
@@ -169,6 +180,39 @@ import { selectAllStations } from '../../store/station/station.selectors';
       }
     }
 
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 16px;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+
+      li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      i {
+        flex: none;
+        border-radius: 50%;
+      }
+
+      /* Same marks as on the map */
+      .reached {
+        width: 10px;
+        height: 10px;
+        background: var(--cm-on-surface);
+      }
+
+      .examined {
+        width: 16px;
+        height: 16px;
+        border: 4px solid var(--cm-primary);
+      }
+    }
+
     .note {
       font-size: 13px;
       color: var(--cm-on-surface-variant);
@@ -183,6 +227,19 @@ export class ExplorationComponent {
   private readonly platforms = inject(Store).selectSignal(selectAllStations);
   private readonly byId = computed(() => new Map(this.platforms().map((p) => [p.id, { name: p.name, line: lineLabel(p.lineId) }])));
 
+  private readonly stationOf = inject(Store).selectSignal(selectStationByPlatform);
+
+  /** For each step, whether its station was already marked on the map, from another platform. */
+  private readonly sameSpots = computed(() => {
+    const marked = new Set<Station | undefined>();
+    return this.search.run()?.visited.map(({ platformId }) => {
+      const station = this.stationOf().get(platformId);
+      const already = marked.has(station);
+      marked.add(station);
+      return already;
+    });
+  });
+
   /** Whether the steps are gone through one by one: only then is each worth reading out. */
   readonly stepping = signal(false);
 
@@ -193,7 +250,7 @@ export class ExplorationComponent {
     const explored = this.search.run()?.visited[this.search.step() - 1];
     const platform = explored && this.byId().get(explored.platformId);
     if (!platform) return null;
-    return { ...platform, seconds: explored.seconds, from: explored.fromId === null ? null : this.byId().get(explored.fromId) };
+    return { ...platform, sameSpot: this.sameSpots()?.[this.search.step() - 1], seconds: explored.seconds, from: explored.fromId === null ? null : this.byId().get(explored.fromId) };
   });
 
   /** By train, on foot, from another line of the station, or from the other direction of the line. */
