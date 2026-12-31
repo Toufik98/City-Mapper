@@ -41,7 +41,7 @@ import { selectAllStations } from '../../store/station/station.selectors';
           <span>{{ 'EXPLORATION.STEP' | translate: { step: search.step(), total: search.total() } }}</span>
           <strong>{{ 'EXPLORATION.PLATFORM' | translate: { station: now.name, line: now.line } }}</strong>
           @if (now.from; as from) {
-            <span>{{ 'EXPLORATION.REACHED' | translate: { duration: now.seconds | duration, station: from.name, line: from.line } }}</span>
+            <span>{{ reached() | translate: { duration: now.seconds | duration, station: from.name, line: from.line } }}</span>
           } @else {
             <span>{{ 'EXPLORATION.START' | translate }}</span>
           }
@@ -194,6 +194,15 @@ export class ExplorationComponent {
     const platform = explored && this.byId().get(explored.platformId);
     if (!platform) return null;
     return { ...platform, seconds: explored.seconds, from: explored.fromId === null ? null : this.byId().get(explored.fromId) };
+  });
+
+  /** By train, on foot, from another line of the station, or from the other direction of the line. */
+  readonly reached = computed(() => {
+    const now = this.current();
+    if (!now?.from) return 'EXPLORATION.START';
+    const sameStation = now.from.name === now.name;
+    if (now.from.line === now.line) return sameStation ? 'EXPLORATION.REACHED_BY_REVERSAL' : 'EXPLORATION.REACHED';
+    return sameStation ? 'EXPLORATION.REACHED_BY_CHANGE' : 'EXPLORATION.REACHED_ON_FOOT';
   });
 
   constructor() {

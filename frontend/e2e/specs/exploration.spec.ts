@@ -57,6 +57,20 @@ test('replays the search in the order of the engine, and can be paused', async (
   await expect(explored(page)).toHaveCount(48);
 });
 
+for (const [path, step, how] of [
+  ['2009/1888', '3', 'atteint depuis Brochant, ligne 13'],
+  ['2009/1888', '4', 'en changeant de sens à La Fourche'],
+  ['1715/1722', '7', 'à pied depuis Saint-Augustin, ligne 9'],
+  ['2036/2371', '41', 'par correspondance, depuis la ligne 1'],
+]) {
+  test(`tells how platform ${step} of ${path} was reached: ${how}`, async ({ page }) => {
+    await open(page, `./route/${path}`);
+    await slider(page).fill(step);
+    await expect(trip(page)).toContainText(`Quai ${step} sur`);
+    await expect(trip(page).locator('.now')).toContainText(new RegExp(`du départ, ${how}$`));
+  });
+}
+
 test('does not credit A* with a gain it does not have', async ({ page }) => {
   // Le Kremlin-Bicêtre to Porte d'Italie: 7 platforms each
   await open(page, './route/1925/1808');
