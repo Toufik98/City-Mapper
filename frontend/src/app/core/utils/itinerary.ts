@@ -1,3 +1,4 @@
+import { PRE_SAINT_GERVAIS_7BIS } from '../constants/network';
 import { ConnectionType, RouteSegment, SegmentStation } from '../models/segment.model';
 
 /** A stretch on one line, without leaving the train. */
@@ -26,7 +27,7 @@ export interface ChangeStep {
 export interface ReversalStep {
   readonly kind: 'reversal';
   readonly at: SegmentStation;
-  /** The data do not say whether the train goes on by itself, as on the loop of line 7bis. */
+  /** The data do not say whether the train goes on by itself. */
   readonly mayStayOnBoard: boolean;
 }
 
@@ -38,7 +39,7 @@ export function buildItinerary(segments: readonly RouteSegment[]): ItineraryStep
   for (const { type, fromStation: from, toStation: to, durationSeconds, direction } of segments) {
     const last = steps.at(-1);
     if (type === ConnectionType.REVERSAL) {
-      steps.push({ kind: 'reversal', at: to, mayStayOnBoard: to.lineId === '7B' });
+      steps.push({ kind: 'reversal', at: to, mayStayOnBoard: PRE_SAINT_GERVAIS_7BIS.includes(to.id) });
     } else if (type === ConnectionType.RIDE) {
       const ride = last?.kind === 'ride' ? last : null;
       if (ride) steps.pop();

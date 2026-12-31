@@ -5,6 +5,8 @@ import { AccessibilityService } from '../../../core/services/accessibility.servi
 import { lineNumberMarker } from './line-number';
 
 const TRACE_MS = 4000;
+/** Half the width of the marks of departure, arrival and changes, with their edge. */
+const POINT_PX = 10;
 
 /** Where a name stands from its point. */
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -17,7 +19,11 @@ export class RouteLayer {
   private readonly layerGroup = L.featureGroup();
   private animationFrame: number | null = null;
   /** By importance: when two names overlap, the first one stays. */
-  private labels: { label: L.Tooltip; directions: (Side)[] }[] = [];
+  private labels: { label: L.Tooltip; directions: Side[] }[] = [];
+  /** Departure, arrival and changes. */
+  private points: L.LatLng[] = [];
+  /** Line numbers, with the places each may take along its ride, the middle first. */
+  private numbers: { marker: L.Marker; places: L.LatLng[] }[] = [];
   private map: L.Map | null = null;
 
   constructor(private readonly accessibility: AccessibilityService) {}
@@ -55,9 +61,9 @@ export class RouteLayer {
         }).addTo(this.layerGroup);
         stops.push(...points);
         if (this.accessibility.isAccessibilityMode) {
-          const [from, to] = points.slice(Math.floor((points.length - 1) / 2));
-          const middle: L.LatLngTuple = [(from.lat + to.lat) / 2, (from.lng + to.lng) / 2];
-          lineNumberMarker(middle, step.lineId, this.accessibility, 'on-route').addTo(this.layerGroup);
+          const places = middlesFirst(points);
+          const marker = lineNumberMarker(places[0], step.lineId, this.accessibility, 'on-route').addTo(this.layerGroup);
+          this.numbers.push({ marker, places });
         }
       } else {
         if (step.onFoot) {
@@ -80,13 +86,14 @@ export class RouteLayer {
       { label: arrival, directions: ['top'] },
       ...named.map((label) => ({ label, directions: ['bottom', 'top', 'left', 'right'] as Side[] })),
     ];
+    this.points = [path[0], path[path.length - 1], ...changes.map(([at]) => at)];
     this.declutter();
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) this.trace(path);
   }
 
   /**
-   * Keeps names off each other and off the controls: below its point, else on another side, else hidden.
-   * The panel gives them all.
+   * Keeps names off each other and off the controls: below its point, else on another side, else
+   * hidden. Then line numbers, off all that and off the points. The panel gives them all.
    */
   declutter(): void {
     const controls = this.map?.getContainer().querySelectorAll('.leaflet-control-zoom, .cm-legend-control') ?? [];
@@ -97,11 +104,27 @@ export class RouteLayer {
         label.options.offset = labelOffset(direction);
         label.update();
         const box = label.getElement()!.getBoundingClientRect();
-        if (taken.some((t) => box.left < t.right && t.left < box.right && box.top < t.bottom && t.top < box.bottom)) return false;
+        if (taken.some((other) => overlap(box, other))) return false;
         taken.push(box);
         return true;
       });
       label.getElement()!.style.visibility = free ? '' : 'hidden';
+    }
+
+    if (!this.map || !this.numbers.length) return;
+    const { left, top } = this.map.getContainer().getBoundingClientRect();
+    for (const point of this.points) {
+      const { x, y } = this.map.latLngToContainerPoint(point);
+      taken.push(new DOMRect(left + x - POINT_PX, top + y - POINT_PX, 2 * POINT_PX, 2 * POINT_PX));
+    }
+    for (const { marker, places } of this.numbers) {
+      const free = places.some((place) => {
+        const box = marker.setLatLng(place).getElement()!.getBoundingClientRect();
+        if (taken.some((other) => overlap(box, other))) return false;
+        taken.push(box);
+        return true;
+      });
+      marker.getElement()!.style.visibility = free ? '' : 'hidden';
     }
   }
 
@@ -124,6 +147,8 @@ export class RouteLayer {
     this.animationFrame = null;
     this.layerGroup.clearLayers();
     this.labels = [];
+    this.points = [];
+    this.numbers = [];
   }
 
   private addMarker(at: L.LatLng, fillColor: string, color: string, label: string, direction: Side): L.Tooltip {
@@ -155,6 +180,20 @@ export class RouteLayer {
     };
     this.animationFrame = requestAnimationFrame(step);
   }
+}
+
+function overlap(a: DOMRect, b: DOMRect): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** The middle of each stretch between two stops, from the centre of the ride outwards. */
+function middlesFirst(points: L.LatLng[]): L.LatLng[] {
+  const centre = (points.length - 2) / 2;
+  return points
+    .slice(1)
+    .map((to, i) => ({ at: L.latLng((points[i].lat + to.lat) / 2, (points[i].lng + to.lng) / 2), away: Math.abs(i - centre) }))
+    .sort((a, b) => a.away - b.away)
+    .map(({ at }) => at);
 }
 
 function labelOffset(direction: Side): L.Point {

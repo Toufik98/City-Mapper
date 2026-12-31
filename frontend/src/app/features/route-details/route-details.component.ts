@@ -149,6 +149,21 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
         box-shadow: none;
       }
     }
+
+    /* Plain blocks: a page can only end inside those */
+    @media print {
+      :host,
+      .route-card {
+        display: block;
+        box-shadow: none;
+      }
+
+      /* With the end of the journey, not on a page of their own */
+      .note {
+        break-before: avoid;
+        break-inside: avoid;
+      }
+    }
   `],
 })
 export class RouteDetailsComponent {

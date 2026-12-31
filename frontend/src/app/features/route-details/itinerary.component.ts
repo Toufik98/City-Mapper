@@ -158,6 +158,16 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
     }
 
     @media print {
+      :host {
+        display: block;
+      }
+
+      /* No finger on paper */
+      summary,
+      .single-stop {
+        min-height: 0;
+      }
+
       .ride-header,
       .stop-end,
       .change {

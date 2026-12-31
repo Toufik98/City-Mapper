@@ -98,7 +98,7 @@ interface Suggestions {
           </mat-option>
         }
         @if (suggestions().message; as message) {
-          <mat-option disabled>{{ message | translate }}</mat-option>
+          <mat-option disabled class="suggestion-message">{{ message | translate }}</mat-option>
         }
       </mat-autocomplete>
       @if (unresolved()) {

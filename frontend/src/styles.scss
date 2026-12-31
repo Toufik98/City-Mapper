@@ -240,6 +240,12 @@ body {
   }
 }
 
+// A message to read, not a choice that is unavailable: Material would fade it to 38 %
+.mat-mdc-option.suggestion-message.mdc-list-item--disabled .mdc-list-item__primary-text {
+  opacity: 1;
+  color: var(--cm-on-surface-variant);
+}
+
 // ============================================================
 // Utility Classes
 // ============================================================

@@ -203,6 +203,12 @@
     display: none;
   }
 
+  // Never alone on a last page
+  .credits {
+    break-before: avoid;
+    break-inside: avoid;
+  }
+
   // Text cut out of a gradient comes out with a frame around it
   .toolbar-title {
     background: none;
