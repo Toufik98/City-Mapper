@@ -53,6 +53,7 @@ void describe_path(const Graph& graph, const std::vector<uint64_t>& path,
             segment.type = ConnectionType::TRANSFER;  // Until the next train proves otherwise
             crossing = result.segments.size();
         } else if (segment.type == ConnectionType::RIDE) {
+            segment.direction = graph.termini_from(path[i + 1]);
             if (train_line == segment.line_id && crossing) {
                 result.segments[*crossing].type = ConnectionType::REVERSAL;
                 ++result.total_reversals;

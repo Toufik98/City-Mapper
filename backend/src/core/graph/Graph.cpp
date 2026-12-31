@@ -60,6 +60,34 @@ std::vector<uint64_t> Graph::platforms_of(uint64_t id) const {
     return platforms;
 }
 
+const std::vector<std::string>& Graph::termini_from(uint64_t id) const {
+    static const std::vector<std::string> none;
+    const auto it = termini_.find(id);
+    return it == termini_.end() ? none : it->second;
+}
+
+void Graph::index_termini() {
+    termini_.clear();
+    for (const auto& [start, unused] : stations_) {
+        std::unordered_set<uint64_t> seen{start};
+        std::vector<uint64_t> ahead{start};
+        std::set<std::string> names;
+        while (!ahead.empty()) {
+            const uint64_t id = ahead.back();
+            ahead.pop_back();
+            bool last_stop = true;
+            for (const auto& edge : get_neighbors(id)) {
+                if (edge.type != ConnectionType::RIDE) continue;
+                last_stop = false;
+                if (seen.insert(edge.target_id).second) ahead.push_back(edge.target_id);
+            }
+            const auto station = stations_.find(id);
+            if (last_stop && station != stations_.end()) names.insert(station->second.name);
+        }
+        termini_[start].assign(names.begin(), names.end());
+    }
+}
+
 bool Graph::has_station(uint64_t id) const noexcept {
     return stations_.count(id) > 0;
 }

@@ -62,6 +62,13 @@ public:
     /// are always linked by transfers, so together they form the station a traveller knows.
     [[nodiscard]] std::vector<uint64_t> platforms_of(uint64_t id) const;
 
+    /// @brief Names of the stations where the trains calling at this platform end, sorted.
+    /// @details Before a fork, one name per branch still ahead. Empty until index_termini() ran.
+    [[nodiscard]] const std::vector<std::string>& termini_from(uint64_t id) const;
+
+    /// @brief Follows the rides from every platform to its termini. Call it once all are added.
+    void index_termini();
+
     /// @brief Checks whether a station exists in the graph.
     [[nodiscard]] bool has_station(uint64_t id) const noexcept;
 
@@ -87,6 +94,7 @@ public:
 private:
     std::unordered_map<uint64_t, Station> stations_;
     std::unordered_map<uint64_t, std::vector<WeightedEdge>> adjacency_;
+    std::unordered_map<uint64_t, std::vector<std::string>> termini_;
     size_t total_connections_{0};
 
     /// Sentinel returned when a station has no outgoing edges.

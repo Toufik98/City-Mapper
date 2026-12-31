@@ -21,6 +21,7 @@ struct RouteSegment {
     ConnectionType type{ConnectionType::RIDE};
     std::string line_id;
     std::string line_name;
+    std::vector<std::string> direction;  ///< Termini this train can still reach; rides only
 };
 
 /// @brief Complete result of a pathfinding computation.

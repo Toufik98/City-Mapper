@@ -62,6 +62,12 @@ static Json::Value route_result_to_json(const RouteResult& result,
             seg["line_id"] = segment.line_id;
             seg["line_name"] = segment.line_name;
         }
+        if (segment.type == ConnectionType::RIDE) {
+            seg["direction"] = Json::Value(Json::arrayValue);
+            for (const auto& terminus : segment.direction) {
+                seg["direction"].append(terminus);
+            }
+        }
 
         segments_json.append(seg);
     }

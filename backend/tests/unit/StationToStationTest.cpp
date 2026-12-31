@@ -191,6 +191,62 @@ TEST(RouteDescription, ChangingTrainsAtAForkIsAReversal) {
     EXPECT_EQ(fork.total_transfers, 0u);
 }
 
+TEST(RouteDescription, DirectionNamesTheTerminusAhead) {
+    const Graph g = real_network();
+    const std::vector<std::string> courtilles{"Asnières-Gennevilliers Les Courtilles"},
+        denis{"Saint-Denis-Université"},
+        both{"Asnières-Gennevilliers Les Courtilles", "Saint-Denis-Université"},
+        chatillon{"Châtillon Montrouge"}, ivry_and_villejuif{"Mairie d'Ivry", "Villejuif-Louis Aragon"};
+
+    EXPECT_EQ(route(g, "Place de Clichy", "La Fourche").segments.at(0).direction, both);
+    EXPECT_EQ(route(g, "La Fourche", "Brochant").segments.at(0).direction, courtilles);
+    EXPECT_EQ(route(g, "La Fourche", "Guy-Môquet").segments.at(0).direction, denis);
+    EXPECT_EQ(route(g, "Tolbiac", "Maison Blanche").segments.at(0).direction, ivry_and_villejuif);
+    EXPECT_EQ(route(g, "Maison Blanche", "Porte d'Italie").segments.at(0).direction,
+              std::vector<std::string>{"Mairie d'Ivry"});
+    // Arriving at the terminus itself.
+    EXPECT_EQ(route(g, "Malakoff-Rue Etienne Dolet", "Châtillon Montrouge").segments.at(0).direction,
+              chatillon);
+    // Rides that the source files attach to the opposite direction.
+    EXPECT_EQ(route(g, "Denfert-Rochereau", "Mouton-Duvernet").segments.at(0).direction,
+              std::vector<std::string>{"Mairie de Montrouge"});
+    EXPECT_EQ(route(g, "Simplon", "Porte de Clignancourt").segments.at(0).direction,
+              std::vector<std::string>{"Porte de Clignancourt"});
+
+    const auto fork = route(g, "Brochant", "Guy-Môquet");
+    EXPECT_EQ(fork.segments.at(0).direction, chatillon);
+    EXPECT_TRUE(fork.segments.at(1).direction.empty());
+    EXPECT_EQ(fork.segments.at(2).direction, denis);
+}
+
+// "(A <-> B) - Aller" goes to B and "Retour" to A: an independent check of the track followed.
+TEST(RouteDescription, DirectionAgreesWithTheLineNameOnEveryRide) {
+    const Graph g = real_network();
+    const auto last_word = [](const std::string& name) {
+        const std::string plain = normalize_for_search(name);
+        return plain.substr(plain.rfind(' ') + 1);
+    };
+    for (const auto& [from, edges] : g.get_adjacency()) {
+        for (const auto& edge : edges) {
+            if (edge.type != ConnectionType::RIDE) continue;
+            const std::string line = g.get_station(from)->line_name;
+            const size_t arrow = line.find(" <-> "), close = line.rfind(')');
+            const std::string end = line.find("Aller", close) != std::string::npos
+                                        ? line.substr(arrow + 5, close - arrow - 5)
+                                        : line.substr(1, arrow - 1);
+            const size_t slash = end.find('/');
+            const auto termini = g.termini_from(edge.target_id);
+            ASSERT_FALSE(termini.empty()) << line;
+            for (const auto& terminus : termini) {
+                const std::string name = " " + normalize_for_search(terminus) + " ";
+                EXPECT_TRUE(name.find(" " + last_word(end) + " ") != std::string::npos ||
+                            name.find(" " + last_word(end.substr(0, slash)) + " ") != std::string::npos)
+                    << terminus << " / " << line;
+            }
+        }
+    }
+}
+
 // The shortest path often crosses the opposite platform, at no cost, on the way to another line.
 TEST(RouteDescription, EveryPairOfStations) {
     const Graph g = real_network();
@@ -214,6 +270,7 @@ TEST(RouteDescription, EveryPairOfStations) {
             bool turned = false;
             for (const auto& s : r.segments) {
                 seconds += s.duration_seconds;
+                ASSERT_EQ(s.direction.empty(), s.type != ConnectionType::RIDE);
                 turned = turned || s.type == ConnectionType::REVERSAL;
                 if (s.type != ConnectionType::RIDE) continue;
                 const bool other_line = train && train->line_id != s.line_id;

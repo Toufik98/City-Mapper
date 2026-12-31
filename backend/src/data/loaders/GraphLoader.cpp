@@ -119,6 +119,7 @@ Graph GraphLoader::load(const std::string& stations_file,
         }
     }
 
+    graph.index_termini();
     return graph;
 }
 
