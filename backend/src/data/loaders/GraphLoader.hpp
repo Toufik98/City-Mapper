@@ -36,12 +36,8 @@ private:
     std::unique_ptr<IStationParser> station_parser_;
     std::unique_ptr<IConnectionParser> connection_parser_;
 
-    /// @brief Detects connection type based on weight and station data.
-    /// @details Transfer connections (weight = 0 or same station name, different line)
-    /// are classified as TRANSFER. All others are classified as RIDE.
-    static ConnectionType classify_connection(uint64_t weight,
-                                              const Station& from,
-                                              const Station& to);
+    /// @brief Deduces the connection type from the names and lines of both platforms.
+    static ConnectionType classify_connection(const Station& from, const Station& to);
 };
 
 }  // namespace city_mapper

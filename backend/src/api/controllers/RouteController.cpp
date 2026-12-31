@@ -36,6 +36,7 @@ static Json::Value route_result_to_json(const RouteResult& result,
     json["total_duration_display"] = format_duration(result.total_duration_seconds);
     json["total_duration_compact"] = format_duration_compact(result.total_duration_seconds);
     json["total_transfers"] = result.total_transfers;
+    json["total_reversals"] = result.total_reversals;
     json["total_stations"] = result.total_stations;
     json["computation_time_ms"] = computation_ms;
 
@@ -57,8 +58,10 @@ static Json::Value route_result_to_json(const RouteResult& result,
         seg["duration_seconds"] = static_cast<Json::UInt64>(segment.duration_seconds);
         seg["duration_display"] = format_duration(segment.duration_seconds);
         seg["type"] = connection_type_to_string(segment.type);
-        seg["line_id"] = segment.line_id;
-        seg["line_name"] = segment.line_name;
+        if (segment.type != ConnectionType::WALK) {
+            seg["line_id"] = segment.line_id;
+            seg["line_name"] = segment.line_name;
+        }
 
         segments_json.append(seg);
     }

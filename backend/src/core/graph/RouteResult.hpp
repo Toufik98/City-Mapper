@@ -27,7 +27,8 @@ struct RouteSegment {
 struct RouteResult {
     std::vector<RouteSegment> segments;
     uint64_t total_duration_seconds{0};
-    uint32_t total_transfers{0};
+    uint32_t total_transfers{0};  ///< Changes of line between two trains
+    uint32_t total_reversals{0};  ///< Changes of train on the same line, other direction
     uint32_t total_stations{0};
     std::string algorithm;
     bool found{false};

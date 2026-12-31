@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "core/algorithms/AStar.hpp"
 #include "core/algorithms/Dijkstra.hpp"
@@ -46,6 +47,25 @@ Graph real_network() {
     const std::string dir = NETWORK_DATA_DIR;
     return GraphLoader(std::make_unique<CSVStationParser>(), std::make_unique<CSVConnectionParser>())
         .load(dir + "/s.csv", dir + "/c.csv");
+}
+
+/// Smallest platform of the station with this exact name.
+uint64_t station(const Graph& g, const std::string& name) {
+    for (const auto& [id, s] : g.get_stations()) {
+        if (s.name == name) return g.platforms_of(id).front();
+    }
+    ADD_FAILURE() << "unknown station " << name;
+    return 0;
+}
+
+RouteResult route(const Graph& g, const std::string& from, const std::string& to) {
+    return Dijkstra().compute(g, g.platforms_of(station(g, from)), g.platforms_of(station(g, to)));
+}
+
+std::vector<ConnectionType> types(const RouteResult& r) {
+    std::vector<ConnectionType> result;
+    for (const auto& segment : r.segments) result.push_back(segment.type);
+    return result;
 }
 
 }  // namespace
@@ -102,6 +122,116 @@ TEST(StationToStation, RealNetworkReferences) {
         const auto route = Dijkstra().compute(g, g.platforms_of(id[r.from]), g.platforms_of(id[r.to]));
         EXPECT_EQ(route.total_duration_seconds, r.seconds) << r.from << " -> " << r.to;
     }
+}
+
+TEST(ConnectionTypes, FollowNamesAndLines) {
+    const Graph g = real_network();
+    std::map<ConnectionType, int> count;
+    for (const auto& [from, edges] : g.get_adjacency()) {
+        for (const auto& edge : edges) {
+            const auto a = g.get_station(from), b = g.get_station(edge.target_id);
+            ++count[edge.type];
+            if (edge.type == ConnectionType::REVERSAL) EXPECT_EQ(edge.weight_seconds, 0u);
+            if (edge.type == ConnectionType::RIDE) EXPECT_EQ(a->line_name, b->line_name);
+        }
+    }
+    EXPECT_EQ(count[ConnectionType::WALK], 48);
+    EXPECT_EQ(count[ConnectionType::REVERSAL], 752);
+    EXPECT_EQ(count[ConnectionType::TRANSFER], 892);
+    EXPECT_EQ(count[ConnectionType::RIDE], 731);
+}
+
+// The source files put four line 4 rides on the platforms of the opposite direction.
+TEST(ConnectionTypes, NoTrainRunsBothWaysAlongOneDirection) {
+    const Graph g = real_network();
+    for (const auto& [from, edges] : g.get_adjacency()) {
+        for (const auto& edge : edges) {
+            if (edge.type != ConnectionType::RIDE) continue;
+            for (const auto& back : g.get_neighbors(edge.target_id)) {
+                EXPECT_FALSE(back.type == ConnectionType::RIDE && back.target_id == from)
+                    << g.get_station(from)->name << " - " << g.get_station(edge.target_id)->name;
+            }
+        }
+    }
+    // Moving them must not change any duration.
+    for (const auto& [from, to] : std::vector<std::pair<std::string, std::string>>{
+             {"Simplon", "Porte de Clignancourt"}, {"Simplon", "Marcadet-Poissonniers"},
+             {"Denfert-Rochereau", "Mouton-Duvernet"}, {"Montparnasse-Bienvenue", "Vavin"}}) {
+        EXPECT_EQ(route(g, from, to).total_duration_seconds, 30u) << from << " -> " << to;
+    }
+    const auto through = route(g, "Raspail", "Alésia");
+    EXPECT_EQ(types(through), std::vector<ConnectionType>(3, ConnectionType::RIDE));
+}
+
+TEST(RouteDescription, WalkingToAnotherStationIsNotALine) {
+    const Graph g = real_network();
+    const auto walk = route(g, "Saint-Augustin", "Saint-Lazare");
+    EXPECT_EQ(walk.total_duration_seconds, 140u);
+    ASSERT_EQ(types(walk), std::vector<ConnectionType>{ConnectionType::WALK});
+    EXPECT_EQ(walk.segments[0].line_id, "");
+    EXPECT_EQ(walk.segments[0].line_name, "");
+    EXPECT_EQ(walk.total_transfers, 0u);
+
+    // Only one train is taken: walking to it first is not a change of line.
+    const auto one_train = route(g, "Saint-Augustin", "Pyramides");
+    ASSERT_EQ(one_train.segments.front().type, ConnectionType::WALK);
+    EXPECT_EQ(one_train.segments.back().line_id, "14");
+    EXPECT_EQ(one_train.total_transfers, 0u);
+}
+
+TEST(RouteDescription, ChangingTrainsAtAForkIsAReversal) {
+    const Graph g = real_network();
+    const auto fork = route(g, "Brochant", "Guy-Môquet");
+    EXPECT_EQ(fork.total_duration_seconds, 263u);
+    EXPECT_EQ(types(fork), (std::vector<ConnectionType>{ConnectionType::RIDE, ConnectionType::REVERSAL,
+                                                        ConnectionType::RIDE}));
+    EXPECT_EQ(fork.segments[1].from_station.name, "La Fourche");
+    EXPECT_EQ(fork.segments[1].duration_seconds, 0u);
+    EXPECT_EQ(fork.total_reversals, 1u);
+    EXPECT_EQ(fork.total_transfers, 0u);
+}
+
+// The shortest path often crosses the opposite platform, at no cost, on the way to another line.
+TEST(RouteDescription, EveryPairOfStations) {
+    const Graph g = real_network();
+    std::map<std::string, std::vector<uint64_t>> stations;
+    for (const auto& [id, s] : g.get_stations()) stations[s.name].push_back(id);
+    size_t with_reversal = 0;
+    for (const auto& [from, starts] : stations) {
+        for (const auto& [to, ends] : stations) {
+            if (from == to) continue;
+            const auto r = Dijkstra().compute(g, starts, ends);
+            ASSERT_TRUE(r.found);
+            const auto between_stations = [](const RouteSegment& s) {
+                return s.from_station.name != s.to_station.name;
+            };
+            ASSERT_TRUE(between_stations(r.segments.front())) << from << " -> " << to;
+            ASSERT_TRUE(between_stations(r.segments.back())) << from << " -> " << to;
+
+            uint64_t seconds = 0;
+            uint32_t reversals = 0, transfers = 0;
+            const RouteSegment* train = nullptr;
+            bool turned = false;
+            for (const auto& s : r.segments) {
+                seconds += s.duration_seconds;
+                turned = turned || s.type == ConnectionType::REVERSAL;
+                if (s.type != ConnectionType::RIDE) continue;
+                const bool other_line = train && train->line_id != s.line_id;
+                const bool other_way = train && !other_line && train->line_name != s.line_name;
+                ASSERT_EQ(turned, other_way) << from << " -> " << to;
+                reversals += other_way;
+                transfers += other_line;
+                turned = false;
+                train = &s;
+            }
+            ASSERT_FALSE(turned) << from << " -> " << to;
+            ASSERT_EQ(seconds, r.total_duration_seconds);
+            ASSERT_EQ(r.total_reversals, reversals) << from << " -> " << to;
+            ASSERT_EQ(r.total_transfers, transfers) << from << " -> " << to;
+            with_reversal += reversals > 0;
+        }
+    }
+    EXPECT_EQ(with_reversal, 1176u);
 }
 
 TEST(TolerantSearch, IgnoresPunctuationAndExpandsSaint) {

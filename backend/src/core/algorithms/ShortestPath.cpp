@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <queue>
 #include <unordered_map>
 #include <unordered_set>
@@ -14,7 +15,9 @@ namespace city_mapper {
 
 namespace {
 
-/// @brief Fills segments, transfers and cumulative costs from the ordered platform ids.
+/// @brief Fills segments, changes and cumulative costs from the ordered platform ids.
+/// @details Crossing to the opposite platform means changing trains only between two rides on
+/// the same line. On the way to another line it is a mere step of the transfer.
 void describe_path(const Graph& graph, const std::vector<uint64_t>& path,
                    const std::unordered_map<uint64_t, uint64_t>& cost, RouteResult& result) {
     result.total_stations = static_cast<uint32_t>(path.size());
@@ -23,7 +26,8 @@ void describe_path(const Graph& graph, const std::vector<uint64_t>& path,
         result.raw_path.emplace_back(id, cost.at(id));
     }
 
-    std::string current_line;
+    std::string train_line;  // Line of the last train taken
+    std::optional<size_t> crossing;  // Segment to the opposite platform since that train
     for (size_t i = 0; i + 1 < path.size(); ++i) {
         const auto from = graph.get_station(path[i]);
         const auto to = graph.get_station(path[i + 1]);
@@ -42,10 +46,22 @@ void describe_path(const Graph& graph, const std::vector<uint64_t>& path,
             }
         }
 
-        if (!current_line.empty() && from->line_id != current_line) {
-            ++result.total_transfers;
+        if (segment.type == ConnectionType::WALK) {
+            segment.line_id.clear();
+            segment.line_name.clear();
+        } else if (segment.type == ConnectionType::REVERSAL) {
+            segment.type = ConnectionType::TRANSFER;  // Until the next train proves otherwise
+            crossing = result.segments.size();
+        } else if (segment.type == ConnectionType::RIDE) {
+            if (train_line == segment.line_id && crossing) {
+                result.segments[*crossing].type = ConnectionType::REVERSAL;
+                ++result.total_reversals;
+            } else if (!train_line.empty() && train_line != segment.line_id) {
+                ++result.total_transfers;
+            }
+            train_line = segment.line_id;
+            crossing.reset();
         }
-        current_line = from->line_id;
         result.segments.push_back(std::move(segment));
     }
 }
