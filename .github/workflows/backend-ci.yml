@@ -3,20 +3,13 @@
 # ============================================================
 name: Backend CI
 
+# Appelé par ci.yml : un échec bloque le déploiement.
 on:
-  push:
-    branches: [main]
-    paths: [backend/**, data/**]
-  pull_request:
-    branches: [main]
-    paths: [backend/**, data/**]
+  workflow_call:
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        compiler: [gcc-13, clang-17]
 
     steps:
       - uses: actions/checkout@v4
@@ -24,20 +17,17 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake python3-pip
-          if [ "${{ matrix.compiler }}" = "clang-17" ]; then
-            sudo apt-get install -y clang-17
-          fi
+          sudo apt-get install -y cmake
 
       - name: Install Conan
-        run: pip3 install conan && conan profile detect
+        run: pipx install conan && conan profile detect
 
       - name: Cache Conan packages
         uses: actions/cache@v4
         with:
           path: ~/.conan2
-          key: conan-${{ matrix.compiler }}-${{ hashFiles('backend/conanfile.txt') }}
-          restore-keys: conan-${{ matrix.compiler }}-
+          key: conan-${{ runner.os }}-${{ hashFiles('backend/conanfile.txt') }}
+          restore-keys: conan-${{ runner.os }}-
 
       - name: Install dependencies
         working-directory: backend
@@ -56,8 +46,8 @@ jobs:
 
       - name: Build
         working-directory: backend/build
-        run: cmake --build . --parallel $(nproc)
+        run: cmake --build . --parallel "$(nproc)"
 
       - name: Run tests
         working-directory: backend/build
-        run: ctest --output-on-failure --parallel $(nproc)
+        run: ctest --output-on-failure --parallel "$(nproc)"

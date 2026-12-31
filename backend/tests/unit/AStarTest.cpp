@@ -17,7 +17,8 @@ protected:
 
     void SetUp() override {
         // Same graph as DijkstraTest but with geographic coordinates
-        // Paris area coordinates for A* heuristic testing
+        // Paris area coordinates, kept close enough together that no edge below is
+        // faster than a metro: A* is only optimal if the heuristic never overestimates.
         struct StationData {
             uint64_t id;
             std::string name;
@@ -26,16 +27,16 @@ protected:
         };
 
         std::vector<StationData> stations = {
-            {1, "Station A", 48.8566, 2.3522},   // Central Paris
-            {2, "Station B", 48.8606, 2.3376},   // Near Louvre
-            {3, "Station C", 48.8530, 2.3499},   // Near Notre-Dame
-            {4, "Station D", 48.8738, 2.2950},   // Near Arc de Triomphe
-            {5, "Station E", 48.8462, 2.3464},   // Near Luxembourg
-            {6, "Station F", 48.8649, 2.3210},   // Near Opéra
-            {7, "Station G", 48.8441, 2.3559},   // Near Gobelins
-            {8, "Station H", 48.8396, 2.3276},   // Near Denfert
-            {9, "Station I", 48.8676, 2.3049},   // Near Madeleine
-            {10, "Station J", 48.8322, 2.3218},  // Near Cité U
+            {1, "Station A", 48.8566, 2.3522},
+            {2, "Station B", 48.8582, 2.3464},
+            {3, "Station C", 48.8552, 2.3513},
+            {4, "Station D", 48.8635, 2.3293},
+            {5, "Station E", 48.8524, 2.3499},
+            {6, "Station F", 48.8599, 2.3397},
+            {7, "Station G", 48.8516, 2.3537},
+            {8, "Station H", 48.8498, 2.3424},
+            {9, "Station I", 48.8610, 2.3333},
+            {10, "Station J", 48.8468, 2.3400},
         };
 
         for (const auto& s : stations) {

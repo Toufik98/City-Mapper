@@ -36,4 +36,8 @@ frontend/coverage/
 frontend/e2e/test-results/
 
 # Data
-data/
+data/*
+!data/*.csv
+!data/IDFM-gtfs/
+data/IDFM-gtfs/*
+!data/IDFM-gtfs/stops.txt

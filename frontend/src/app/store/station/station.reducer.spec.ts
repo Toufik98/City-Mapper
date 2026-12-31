@@ -19,8 +19,8 @@ describe('Station Reducer', () => {
 
   it('should populate stations on loadStationsSuccess', () => {
     const stations: Station[] = [
-      { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0 },
-      { id: 2, name: 'Nation', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0 },
+      { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0, lines: ['1'] },
+      { id: 2, name: 'Nation', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0, lines: ['1'] },
     ];
     const result = stationReducer(
       { ...initialStationState, loading: true },
@@ -50,7 +50,7 @@ describe('Station Reducer', () => {
 
   it('should populate search results on searchStationsSuccess', () => {
     const results: Station[] = [
-      { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0 },
+      { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0, lines: ['1'] },
     ];
     const result = stationReducer(
       { ...initialStationState, searching: true },
@@ -64,7 +64,7 @@ describe('Station Reducer', () => {
     const state: StationState = {
       ...initialStationState,
       searchResults: [
-        { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0 },
+        { id: 1, name: 'Châtelet', lineId: '1', lineName: 'Ligne 1', address: '', latitude: 0, longitude: 0, lines: ['1'] },
       ],
       searching: false,
     };

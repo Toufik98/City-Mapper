@@ -66,7 +66,7 @@ Where:
 
 ### Admissibility
 The heuristic is **admissible** (never overestimates) because:
-- We divide the straight-line distance by the maximum possible metro speed (40 km/h)
+- We divide the straight-line distance by the maximum possible metro speed (80 km/h)
 - The actual travel time is always ≥ straight-line distance / max_speed
 - Therefore: h(n) ≤ actual_cost(n, goal) ∀n
 
