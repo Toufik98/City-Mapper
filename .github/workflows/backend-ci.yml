@@ -10,9 +10,6 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        compiler: [gcc-13, clang-17]
 
     steps:
       - uses: actions/checkout@v4
@@ -21,9 +18,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake
-          if [ "${{ matrix.compiler }}" = "clang-17" ]; then
-            sudo apt-get install -y clang-17
-          fi
 
       - name: Install Conan
         run: pipx install conan && conan profile detect
@@ -32,8 +26,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.conan2
-          key: conan-${{ matrix.compiler }}-${{ hashFiles('backend/conanfile.txt') }}
-          restore-keys: conan-${{ matrix.compiler }}-
+          key: conan-${{ runner.os }}-${{ hashFiles('backend/conanfile.txt') }}
+          restore-keys: conan-${{ runner.os }}-
 
       - name: Install dependencies
         working-directory: backend

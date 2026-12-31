@@ -100,13 +100,13 @@ TEST_F(GraphTest, SearchStationsByName) {
 TEST_F(GraphTest, SearchStationsByPrefix) {
     auto results = graph.search_stations("Station A", 10);
     ASSERT_GE(results.size(), 1u);
-    EXPECT_EQ(results[0].name, "Station A");
+    EXPECT_EQ(results[0].station.name, "Station A");
 }
 
 TEST_F(GraphTest, SearchStationsCaseInsensitive) {
     auto results = graph.search_stations("station a", 10);
     ASSERT_GE(results.size(), 1u);
-    EXPECT_EQ(results[0].name, "Station A");
+    EXPECT_EQ(results[0].station.name, "Station A");
 }
 
 TEST_F(GraphTest, SearchStationsLimit) {
