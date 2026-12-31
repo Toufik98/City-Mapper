@@ -123,6 +123,11 @@ curl -X POST http://localhost:8080/api/route \
 
 Both use `std::priority_queue` (min-heap).
 
+## Limits
+
+- Travel times are theoretical: no timetable, no waiting time, no live traffic.
+- Four line 4 rides last 30 s in the source file, while the same trips are also listed at 93 to 109 s. The short value is probably wrong but is kept as is: 2.8% of the pairs of stations may be shown as too fast, by 199 s at most. See [Algorithm Details](docs/ALGORITHMS.md).
+
 ## Project Structure
 
 ```

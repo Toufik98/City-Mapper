@@ -95,6 +95,7 @@ A station has one platform per line and direction. The type of a link comes from
 - **Pré-Saint-Gervais (7bis).** The trip from Place des Fêtes to Danube is reported as a `REVERSAL` there. The data gives 0 s and does not say whether travellers can stay on board.
 - **Direction.** The rides are followed from the stop reached to the end of the line. Before a fork, every branch still ahead is listed.
 - **Line 4.** The source file attaches four 30-second rides to the platforms of the opposite direction: Simplon to Porte de Clignancourt, Simplon to Marcadet-Poissonniers, Denfert-Rochereau to Mouton-Duvernet and Montparnasse-Bienvenue to Vavin. They are moved to the right platforms on loading, where they replace a slower ride: hence 2,423 links from 2,427 lines. No travel time changes.
+- **Doubtful times on line 4.** Those four rides last 30 s, while the same trips are listed at 93 to 109 s in the other direction's rows. The 30 s are therefore probably wrong at the source. The shortest value is kept, not corrected. With the longer ones, 2,543 of the 90,902 ordered pairs of stations (2.8%) would take longer: 68 s more in the median case, 199 s at most (Simplon to Porte d'Orléans).
 
 ---
 
