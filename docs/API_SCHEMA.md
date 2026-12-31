@@ -106,6 +106,8 @@ GET /api/stations/search?q={query}&limit={limit}
 | `q`       | string | yes      | —       | Search query; case, accents and punctuation are ignored, `st` means `saint` |
 | `limit`   | int    | no       | 10      | Max results (1–100)             |
 
+If no name contains the query, its words are looked for in the same order, each as the beginning of a word, without `de`, `du`, `des`, `la`, `le`, `les`, `l'` and `d'`: `porte clignancourt` finds Porte de Clignancourt.
+
 One result per station. Its `id` is always the smallest of its platforms.
 
 **Response** `200 OK`:

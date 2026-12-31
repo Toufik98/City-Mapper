@@ -5,8 +5,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_set>
+#include <vector>
 
 namespace city_mapper {
 
@@ -183,6 +187,33 @@ inline std::string& trim(std::string& s) {
     }
     flush(true);
     return result;
+}
+
+/// @brief Splits a normalized name into words, leaving out the small ones ("de", "la", "l"...).
+[[nodiscard]] inline std::vector<std::string> significant_words(const std::string& normalized) {
+    static const std::unordered_set<std::string> small{"d",  "de", "des", "du",
+                                                       "l",  "la", "le",  "les"};
+    std::vector<std::string> words;
+    std::istringstream stream(normalized);
+    for (std::string word; stream >> word;) {
+        if (!small.count(word)) words.push_back(word);
+    }
+    return words;
+}
+
+/// @brief Finds the wanted words in a name, in the same order, each as the beginning of a word.
+/// @return Position in `name` of the first one, or std::nullopt if one is missing.
+[[nodiscard]] inline std::optional<size_t> find_words(const std::vector<std::string>& name,
+                                                      const std::vector<std::string>& wanted) {
+    std::optional<size_t> first;
+    size_t next = 0;
+    for (size_t i = 0; i < name.size() && next < wanted.size(); ++i) {
+        if (name[i].compare(0, wanted[next].size(), wanted[next]) == 0) {
+            if (next == 0) first = i;
+            ++next;
+        }
+    }
+    return next == wanted.size() ? first : std::nullopt;
 }
 
 }  // namespace city_mapper

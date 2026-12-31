@@ -85,6 +85,13 @@ class Contract(unittest.TestCase):
             found = get("/api/stations/search?limit=100&q=" + urllib.parse.quote(name))[2]["stations"]
             self.assertEqual([s["id"] for s in found if s["name"] == name], [smallest], name)
 
+    def test_search_by_words(self):
+        for query, names in (("porte clignancourt", ["Porte de Clignancourt"]),
+                             ("GARE LYON", ["Gare de Lyon"]), ("chatelet halles", [])):
+            status, _, body = get("/api/stations/search?q=" + urllib.parse.quote(query))
+            self.assertEqual((status, body["count"]), (200, len(names)), query)
+            self.assertEqual([s["name"] for s in body["stations"]], names)
+
     def test_every_platform_leads_to_its_station(self):
         lines = {}
         for station in get("/api/stations")[2]["stations"]:

@@ -81,6 +81,8 @@ public:
     /// @brief Searches for stations with diacritics-insensitive, case-insensitive matching.
     /// @details Results are deduplicated by station name — each unique physical station
     ///          appears once with all its line IDs collected.
+    ///          If no name contains the query, its words are looked for in the same order,
+    ///          without the small ones ("de", "la"...), each as the beginning of a word.
     /// @param query Search string (accents optional — 'chatelet' matches 'Châtelet').
     /// @param limit Maximum number of deduplicated results.
     /// @return Vector of SearchResult, ordered by relevance (prefix match first).

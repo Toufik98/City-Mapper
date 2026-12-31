@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <optional>
 #include <set>
 #include <unordered_set>
 
@@ -130,47 +131,54 @@ std::vector<SearchResult> Graph::search_stations(const std::string& query, size_
     // Map from normalized name → scored match
     std::unordered_map<std::string, ScoredMatch> seen;
 
-    for (const auto& [id, station] : stations_) {
-        std::string norm_name = normalize_for_search(station.name);
-
-        // Check for substring match
-        auto pos = norm_name.find(norm_query);
-        if (pos == std::string::npos) {
-            continue;
-        }
-
-        // Compute relevance score
-        int score = 0;
-        if (norm_name == norm_query) {
-            // Exact match → highest priority
-            score = 0;
-        } else if (pos == 0) {
-            // Prefix match
-            score = 1;
-        } else {
-            // Substring match → lower priority, ordered by position
-            score = static_cast<int>(pos) + 2;
-        }
-        // Favor shorter names (more specific matches)
-        score += static_cast<int>(station.name.size()) / 10;
-
-        auto it = seen.find(norm_name);
-        if (it != seen.end()) {
-            // Already seen this station name — just add the line ID
-            it->second.line_ids.insert(station.line_id);
-            it->second.score = std::min(score, it->second.score);
-            // The smallest platform ID identifies the station
-            if (id < it->second.station->id) {
-                it->second.station = &station;
+    // Adds every station for which `rank` gives a score.
+    const auto collect = [&](const auto& rank) {
+        for (const auto& [id, station] : stations_) {
+            std::string norm_name = normalize_for_search(station.name);
+            const std::optional<int> rank_score = rank(norm_name);
+            if (!rank_score) {
+                continue;
             }
-        } else {
-            ScoredMatch match;
-            match.normalized_name = norm_name;
-            match.station = &station;
-            match.line_ids.insert(station.line_id);
-            match.score = score;
-            seen.emplace(norm_name, std::move(match));
+            // Favor shorter names (more specific matches)
+            const int score = *rank_score + static_cast<int>(station.name.size()) / 10;
+
+            auto it = seen.find(norm_name);
+            if (it != seen.end()) {
+                // Already seen this station name — just add the line ID
+                it->second.line_ids.insert(station.line_id);
+                it->second.score = std::min(score, it->second.score);
+                // The smallest platform ID identifies the station
+                if (id < it->second.station->id) {
+                    it->second.station = &station;
+                }
+            } else {
+                ScoredMatch match;
+                match.normalized_name = norm_name;
+                match.station = &station;
+                match.line_ids.insert(station.line_id);
+                match.score = score;
+                seen.emplace(norm_name, std::move(match));
+            }
         }
+    };
+
+    collect([&](const std::string& name) -> std::optional<int> {
+        const auto pos = name.find(norm_query);
+        if (pos == std::string::npos) return std::nullopt;
+        if (name == norm_query) return 0;  // Exact match → highest priority
+        if (pos == 0) return 1;            // Prefix match
+        return static_cast<int>(pos) + 2;  // Substring match → ordered by position
+    });
+
+    // Nothing contains the query as typed: look for its words, "porte clignancourt" for
+    // "Porte de Clignancourt". Only then, so that the searches above keep their results.
+    const auto wanted = significant_words(norm_query);
+    if (seen.empty() && !wanted.empty()) {
+        collect([&](const std::string& name) -> std::optional<int> {
+            const auto first = find_words(significant_words(name), wanted);
+            if (!first) return std::nullopt;
+            return static_cast<int>(*first);
+        });
     }
 
     // Collect and sort by score

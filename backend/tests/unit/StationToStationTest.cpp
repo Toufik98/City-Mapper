@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -358,4 +359,44 @@ TEST(TolerantSearch, IgnoresPunctuationAndExpandsSaint) {
     EXPECT_EQ(g.search_stations("gare de l est").at(0).station.name, "Gare de l'Est (Verdun)");
     EXPECT_FALSE(g.search_stations("st", 100).empty());
     EXPECT_TRUE(g.search_stations("-").empty());
+}
+
+TEST(TolerantSearch, FindsWordsInOrderWithoutTheSmallOnes) {
+    const Graph g = real_network();
+    const auto names = [&](const std::string& query) {
+        std::vector<std::string> result;
+        for (const auto& found : g.search_stations(query, 100)) result.push_back(found.station.name);
+        return result;
+    };
+    using Names = std::vector<std::string>;
+    EXPECT_EQ(names("porte clignancourt"), Names{"Porte de Clignancourt"});
+    EXPECT_EQ(names("Porte Clignanc"), Names{"Porte de Clignancourt"});  // Still being typed
+    EXPECT_EQ(names("gare lyon"), Names{"Gare de Lyon"});
+    EXPECT_EQ(names("gare du lyon"), Names{"Gare de Lyon"});
+    EXPECT_EQ(names("gare est"), Names{"Gare de l'Est (Verdun)"});
+    EXPECT_EQ(names("st lazare"), Names{"Saint-Lazare"});
+    EXPECT_EQ(names("denfert rochereau"), Names{"Denfert-Rochereau"});
+    EXPECT_EQ(names("saint germain pres"), Names{"Saint-Germain des Prés"});
+
+    EXPECT_TRUE(names("chatelet halles").empty());
+    EXPECT_TRUE(names("clignancourt porte").empty());  // Wrong order
+    EXPECT_TRUE(names("porte ignancourt").empty());    // Not the beginning of a word
+    EXPECT_TRUE(names("des du").empty());              // Nothing left to look for
+}
+
+// Whatever small words a traveller leaves out, the station is still found.
+TEST(TolerantSearch, EveryStationIsFoundWithoutItsSmallWords) {
+    const Graph g = real_network();
+    const std::vector<std::string> small{"d", "de", "des", "du", "l", "la", "le", "les"};
+    for (const auto& [id, station] : g.get_stations()) {
+        std::string query, word;
+        std::istringstream words(normalize_for_search(station.name));
+        while (words >> word) {
+            if (std::find(small.begin(), small.end(), word) == small.end()) query += word + " ";
+        }
+        const auto found = g.search_stations(query, 100);
+        EXPECT_TRUE(std::any_of(found.begin(), found.end(), [&](const SearchResult& result) {
+            return result.station.name == station.name;
+        })) << query;
+    }
 }
