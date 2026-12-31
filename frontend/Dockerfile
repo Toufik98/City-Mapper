@@ -13,6 +13,11 @@ RUN npm ci --ignore-scripts
 COPY frontend/ .
 RUN npm run build -- --configuration production
 
+# The bundle must call the public API, never the developer's machine.
+# grep exits with 1 when nothing matches; any other status fails the build.
+RUN grep -rq "/projects/city-mapper/api" dist/frontend/browser
+RUN grep -rlE "localhost:[0-9]+" dist/frontend/browser; test $? -eq 1
+
 # =============================================================
 # Stage 2: Serve with nginx
 # =============================================================

@@ -158,6 +158,11 @@ body {
   font-family: inherit;
 }
 
+// Soften the base map so that the metro lines stand out.
+.leaflet-tile-pane {
+  filter: grayscale(0.85) brightness(1.08) contrast(0.85);
+}
+
 .leaflet-control-zoom {
   border: none !important;
   box-shadow: var(--cm-shadow-2) !important;
@@ -259,6 +264,6 @@ html.dark-theme {
 
   // Darken map tiles
   .leaflet-tile-pane {
-    filter: brightness(0.7) contrast(1.1) saturate(0.8);
+    filter: grayscale(0.85) brightness(0.6) contrast(1.1);
   }
 }
