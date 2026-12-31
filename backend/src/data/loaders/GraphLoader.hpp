@@ -32,6 +32,12 @@ public:
     [[nodiscard]] Graph load(const std::string& stations_file,
                              const std::string& connections_file) const;
 
+    /// @brief Gives the stations the coordinates of the GTFS stops with the same name.
+    /// @param stops_file Path to the GTFS stops.txt file.
+    /// @return Number of platforms located.
+    /// @throws std::runtime_error if the file cannot be read.
+    static size_t add_coordinates(Graph& graph, const std::string& stops_file);
+
 private:
     std::unique_ptr<IStationParser> station_parser_;
     std::unique_ptr<IConnectionParser> connection_parser_;

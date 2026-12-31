@@ -71,7 +71,7 @@ void describe_path(const Graph& graph, const std::vector<uint64_t>& path,
 
 RouteResult shortest_path(const Graph& graph, const std::vector<uint64_t>& starts,
                           const std::vector<uint64_t>& ends, const Heuristic& heuristic,
-                          const std::string& algorithm) {
+                          const std::string& algorithm, std::vector<Visit>* visits) {
     RouteResult result;
     result.algorithm = algorithm;
 
@@ -97,6 +97,10 @@ RouteResult shortest_path(const Graph& graph, const std::vector<uint64_t>& start
         }
 
         const uint64_t current_cost = cost.at(current);
+        if (visits) {
+            const auto from = parent.find(current);
+            visits->push_back({current, from == parent.end() ? 0 : from->second, current_cost});
+        }
         if (goals.count(current)) {
             result.found = true;
             result.total_duration_seconds = current_cost;

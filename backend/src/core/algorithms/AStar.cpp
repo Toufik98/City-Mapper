@@ -12,7 +12,7 @@
 namespace city_mapper {
 
 RouteResult AStar::compute(const Graph& graph, const std::vector<uint64_t>& starts,
-                           const std::vector<uint64_t>& ends) {
+                           const std::vector<uint64_t>& ends, std::vector<Visit>* visits) {
     std::vector<Station> targets;
     bool located = true;
     for (uint64_t end : ends) {
@@ -37,7 +37,7 @@ RouteResult AStar::compute(const Graph& graph, const std::vector<uint64_t>& star
         return estimate_travel_time_seconds(nearest);
     };
 
-    return shortest_path(graph, starts, ends, heuristic, name());
+    return shortest_path(graph, starts, ends, heuristic, name(), visits);
 }
 
 }  // namespace city_mapper

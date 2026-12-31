@@ -3,6 +3,8 @@
 
 #include "GraphLoader.hpp"
 
+#include "data/parsers/GTFSStopsParser.hpp"
+
 #include <algorithm>
 #include <stdexcept>
 #include <unordered_map>
@@ -121,6 +123,22 @@ Graph GraphLoader::load(const std::string& stations_file,
 
     graph.index_termini();
     return graph;
+}
+
+size_t GraphLoader::add_coordinates(Graph& graph, const std::string& stops_file) {
+    const auto stops = GTFSStopsParser().parse(stops_file);
+    std::vector<Station> located;
+    for (const auto& [id, station] : graph.get_stations()) {
+        const auto stop = stops.find(GTFSStopsParser::normalizeName(station.name));
+        if (stop == stops.end()) continue;
+        located.push_back(station);
+        located.back().latitude = stop->second.first;
+        located.back().longitude = stop->second.second;
+    }
+    for (const auto& station : located) {
+        graph.add_station(station.id, station);
+    }
+    return located.size();
 }
 
 ConnectionType GraphLoader::classify_connection(const Station& from, const Station& to) {

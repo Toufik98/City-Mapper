@@ -39,4 +39,11 @@ struct RouteResult {
     std::vector<std::pair<uint64_t, uint64_t>> raw_path;
 };
 
+/// @brief A platform closed by the search: its shortest time is now known.
+struct Visit {
+    uint64_t id{0};
+    uint64_t parent{0};  ///< Platform it was reached from, 0 for a departure platform
+    uint64_t cost_seconds{0};
+};
+
 }  // namespace city_mapper

@@ -14,7 +14,6 @@
 #include "data/loaders/GraphLoader.hpp"
 #include "data/parsers/CSVConnectionParser.hpp"
 #include "data/parsers/CSVStationParser.hpp"
-#include "data/parsers/GTFSStopsParser.hpp"
 
 namespace city_mapper {
 
@@ -60,25 +59,8 @@ int main() {
 
     // Merge coordinates from GTFS stops if available
     try {
-      GTFSStopsParser gtfs_parser;
-      auto stops_coords = gtfs_parser.parse(config.gtfs_stops_path());
-
-      size_t updated = 0;
-      std::vector<Station> to_update;
-      for (const auto &[id, station] : graph.get_stations()) {
-        std::string norm_name = GTFSStopsParser::normalizeName(station.name);
-        if (stops_coords.count(norm_name)) {
-          Station copy = station;
-          copy.latitude = stops_coords[norm_name].first;
-          copy.longitude = stops_coords[norm_name].second;
-          to_update.push_back(copy);
-          updated++;
-        }
-      }
-
-      for (const auto &station : to_update) {
-        graph.add_station(station.id, station);
-      }
+      const size_t updated =
+          GraphLoader::add_coordinates(graph, config.gtfs_stops_path());
       std::cout << "[init] Merged GTFS coordinates for " << updated
                 << " stations." << std::endl;
     } catch (const std::exception &e) {
@@ -122,6 +104,8 @@ int main() {
   std::cout << "  GET  /api/stations/{id}     - Get station by ID" << std::endl;
   std::cout << "  GET  /api/stations/search?q= - Search stations" << std::endl;
   std::cout << "  POST /api/route             - Compute shortest route"
+            << std::endl;
+  std::cout << "  GET  /api/route/exploration - Platforms explored by each algorithm"
             << std::endl;
   std::cout << std::endl;
 

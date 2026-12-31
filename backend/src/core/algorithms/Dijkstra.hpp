@@ -26,10 +26,12 @@ public:
     /// @param graph The transit graph.
     /// @param starts Platforms of the departure station.
     /// @param ends Platforms of the arrival station.
+    /// @param visits If not null, receives every platform in the order the search closed it.
     /// @return RouteResult with the shortest path. `found` is false if no path exists.
     [[nodiscard]] RouteResult compute(const Graph& graph,
                                       const std::vector<uint64_t>& starts,
-                                      const std::vector<uint64_t>& ends) override;
+                                      const std::vector<uint64_t>& ends,
+                                      std::vector<Visit>* visits) override;
     using IPathfinder::compute;
 
     /// @brief Returns "Dijkstra".

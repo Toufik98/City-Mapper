@@ -24,10 +24,18 @@ public:
     /// @param graph The transit graph.
     /// @param starts Platforms the traveller can leave from, all at cost 0.
     /// @param ends Platforms that all count as the destination.
+    /// @param visits If not null, receives every platform in the order the search closed it.
     /// @return RouteResult with path details. Check `found` to see if a path exists.
     [[nodiscard]] virtual RouteResult compute(const Graph& graph,
                                               const std::vector<uint64_t>& starts,
-                                              const std::vector<uint64_t>& ends) = 0;
+                                              const std::vector<uint64_t>& ends,
+                                              std::vector<Visit>* visits) = 0;
+
+    /// @brief Same search without recording it.
+    [[nodiscard]] RouteResult compute(const Graph& graph, const std::vector<uint64_t>& starts,
+                                      const std::vector<uint64_t>& ends) {
+        return compute(graph, starts, ends, nullptr);
+    }
 
     /// @brief Same search between two single platforms.
     [[nodiscard]] RouteResult compute(const Graph& graph, uint64_t start, uint64_t end) {

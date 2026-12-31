@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <string>
@@ -11,6 +13,7 @@
 #include "core/algorithms/AStar.hpp"
 #include "core/algorithms/Dijkstra.hpp"
 #include "core/graph/Graph.hpp"
+#include "core/utils/Haversine.hpp"
 #include "core/utils/StringUtils.hpp"
 #include "data/loaders/GraphLoader.hpp"
 #include "data/parsers/CSVConnectionParser.hpp"
@@ -45,8 +48,10 @@ Graph hub(bool located) {
 
 Graph real_network() {
     const std::string dir = NETWORK_DATA_DIR;
-    return GraphLoader(std::make_unique<CSVStationParser>(), std::make_unique<CSVConnectionParser>())
-        .load(dir + "/s.csv", dir + "/c.csv");
+    Graph g = GraphLoader(std::make_unique<CSVStationParser>(), std::make_unique<CSVConnectionParser>())
+                  .load(dir + "/s.csv", dir + "/c.csv");
+    EXPECT_EQ(GraphLoader::add_coordinates(g, dir + "/IDFM-gtfs/stops.txt"), g.station_count());
+    return g;
 }
 
 /// Smallest platform of the station with this exact name.
@@ -289,6 +294,54 @@ TEST(RouteDescription, EveryPairOfStations) {
         }
     }
     EXPECT_EQ(with_reversal, 1176u);
+}
+
+// A* is only right if no link of the network beats the speed its estimate assumes.
+TEST(Exploration, NoLinkIsFasterThanTheHeuristic) {
+    const Graph g = real_network();
+    double fastest_ride = 0;
+    for (const auto& [from, edges] : g.get_adjacency()) {
+        const auto a = g.get_station(from);
+        for (const auto& edge : edges) {
+            const auto b = g.get_station(edge.target_id);
+            const double metres =
+                haversine_distance(a->latitude, a->longitude, b->latitude, b->longitude);
+            EXPECT_LE(estimate_travel_time_seconds(metres), edge.weight_seconds)
+                << a->name << " -> " << b->name;
+            if (edge.type == ConnectionType::RIDE) {
+                fastest_ride = std::max(fastest_ride, metres / edge.weight_seconds * 3.6);
+            }
+        }
+    }
+    RecordProperty("fastest_ride_kmh", std::to_string(fastest_ride));
+    EXPECT_GT(fastest_ride, 60.0);
+    EXPECT_LT(fastest_ride, 80.0);
+}
+
+TEST(Exploration, AStarNeverClosesMorePlatformsThanDijkstra) {
+    const Graph g = real_network();
+    std::map<std::string, std::vector<uint64_t>> stations;
+    for (const auto& [id, s] : g.get_stations()) stations[s.name].push_back(id);
+    // Every pair takes minutes: one departure in ten, unless ALL_PAIRS is set.
+    const size_t step = std::getenv("ALL_PAIRS") ? 1 : 10;
+    size_t index = 0;
+    for (const auto& [from, starts] : stations) {
+        if (index++ % step != 0) continue;
+        for (const auto& [to, ends] : stations) {
+            if (from == to) continue;
+            std::vector<Visit> wide, guided;
+            const auto d = Dijkstra().compute(g, starts, ends, &wide);
+            const auto a = AStar().compute(g, starts, ends, &guided);
+            ASSERT_EQ(d.total_duration_seconds, a.total_duration_seconds) << from << " -> " << to;
+            ASSERT_FALSE(guided.empty());
+            ASSERT_LE(guided.size(), wide.size()) << from << " -> " << to;
+            for (const auto* visits : {&wide, &guided}) {
+                const Visit& last = visits->back();
+                ASSERT_EQ(g.get_station(last.id)->name, to) << from << " -> " << to;
+                ASSERT_EQ(last.cost_seconds, d.total_duration_seconds);
+            }
+        }
+    }
 }
 
 TEST(TolerantSearch, IgnoresPunctuationAndExpandsSaint) {

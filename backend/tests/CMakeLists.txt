@@ -34,3 +34,12 @@ target_link_libraries(city_mapper_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(city_mapper_tests)
+
+# ──────────────────────────────────────────────
+# HTTP contract, on the real server
+# ──────────────────────────────────────────────
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+add_test(NAME ApiContract
+    COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/contract/api_contract.py
+            $<TARGET_FILE:city_mapper_server> ${CMAKE_SOURCE_DIR}/../data
+)
