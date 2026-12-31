@@ -68,8 +68,9 @@ export class TripService {
   }
 
   open(fromId: number, toId: number): void {
-    const algo = this.algorithm() === Algorithm.DIJKSTRA ? Algorithm.DIJKSTRA : undefined;
-    const url = this.router.createUrlTree(['/route', fromId, toId], { queryParams: { algo } });
+    // Two algorithms may pick different journeys of the same duration: the address says which.
+    const queryParams = { algo: this.algorithm() };
+    const url = this.router.createUrlTree(['/route', fromId, toId], { queryParams });
     // The router ignores a navigation to the current address.
     if (this.router.serializeUrl(url) === this.router.url) this.readUrl();
     else this.router.navigateByUrl(url);

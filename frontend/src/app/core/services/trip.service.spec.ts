@@ -115,7 +115,7 @@ describe('TripService', () => {
     answerRoute(10, 20);
     trip.swap();
     await vi.waitFor(() => answerRoute(20, 10));
-    expect(router.url).toBe('/route/20/10');
+    expect(router.url).toBe('/route/20/10?algo=a_star');
   });
 
   it('only swaps the fields when no journey is shown', () => {

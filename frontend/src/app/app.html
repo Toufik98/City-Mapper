@@ -28,21 +28,21 @@
 
   <!-- Main content area -->
   <main class="app-content" [class.has-trip]="trip.isOpen()">
-    @if (sidebarOpen()) {
-      <div class="panel">
+    <div class="panel">
+      @if (sidebarOpen()) {
         <app-search-panel class="panel-search" />
+      }
 
-        <!-- Journey: pending, found or impossible -->
-        @if (trip.isOpen()) {
-          <app-route-details class="panel-route" />
-        }
+      <!-- Journey: pending, found or impossible. Stays when the search is folded -->
+      @if (trip.isOpen()) {
+        <app-route-details class="panel-route" />
+      }
 
-        <footer class="credits">
-          <p>{{ 'CREDITS.NETWORK' | translate }}</p>
-          <p>{{ 'CREDITS.DATA' | translate }}</p>
-        </footer>
-      </div>
-    }
+      <footer class="credits">
+        <p>{{ 'CREDITS.NETWORK' | translate: { date: networkDate() } }}</p>
+        <p>{{ 'CREDITS.DATA' | translate }}</p>
+      </footer>
+    </div>
 
     <!-- Map (behind the panel on large screens, in the page flow on small ones) -->
     <div class="map-area">

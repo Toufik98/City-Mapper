@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, effect, inject, Renderer2 } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, effect, inject, Renderer2 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
@@ -12,6 +12,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SearchPanelComponent } from './features/search/search-panel.component';
 import { RouteDetailsComponent } from './features/route-details/route-details.component';
 import { SettingsPanelComponent } from './features/settings/settings-panel.component';
+import { NETWORK_BEFORE } from './core/constants/network';
 import { DurationPipe } from './shared/pipes/duration.pipe';
 import { loadStations } from './store/station/station.actions';
 import {
@@ -58,7 +59,12 @@ export class App implements OnInit, OnDestroy {
   readonly loading = this.store.selectSignal(selectRouteLoading);
   readonly error = this.store.selectSignal(selectRouteError);
   readonly sidebarOpen = this.store.selectSignal(selectSidebarOpen);
+  private readonly language = this.store.selectSignal(selectLanguage);
   readonly darkMode = this.store.selectSignal(selectDarkMode);
+
+  readonly networkDate = computed(() =>
+    new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(NETWORK_BEFORE),
+  );
 
   showSettings = false;
 
