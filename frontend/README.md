@@ -66,8 +66,9 @@ E2E_BASE_URL=http://127.0.0.1:18400/projects/city-mapper/ npm run e2e
 ## Addresses
 
 `/route/:fromId/:toId` shows a journey; the ids are platforms of `data/s.csv`, any platform of a
-station will do. `?algo=dijkstra` replaces the default A*. The page reads everything from this
-address, so reloading, going back and sharing give the same journey.
+station will do. `?algo=a_star` or `?algo=dijkstra` names the algorithm; the page always writes it,
+and falls back to A* without it. The page reads everything from this address, so reloading, going
+back and sharing give the same journey.
 
 ## Additional Resources
 

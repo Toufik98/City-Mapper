@@ -8,6 +8,9 @@ const LINK = `./route/${CHATELET}/${NATION}`;
 const field = (page: Page, name: 'départ' | 'arrivée') => page.getByRole('combobox', { name: `Station d${name === 'départ' ? 'e départ' : "'arrivée"}` });
 const trip = (page: Page) => page.getByRole('region', { name: 'Votre trajet' });
 
+// The tests do not depend on the map service; the journey must not either.
+test.beforeEach(({ page }) => page.route('https://data.geopf.fr/**', (route) => route.abort()));
+
 async function choose(page: Page, name: 'départ' | 'arrivée', text: string) {
   await field(page, name).fill(text);
   await page.getByRole('option', { disabled: false }).first().click();
@@ -26,6 +29,8 @@ test('finds a journey from names typed without accents, and tells it line by lin
   await expect(field(page, 'départ')).toHaveValue('Châtelet');
   // Known answer for these data: 14 to Gare de Lyon, then 1 to Nation
   await expect(trip(page)).toContainText('1 correspondance');
+  await expect(trip(page)).toContainText('hors attente');
+  await expect(page.getByText('Réseau antérieur à décembre 2020')).toBeVisible();
   await expect(trip(page).getByRole('heading', { level: 3 })).toHaveText(['Ligne 14', 'Ligne 1']);
   await expect(trip(page)).toContainText('Direction Olympiades');
   await expect(trip(page)).toContainText('Direction Château de Vincennes');
@@ -103,6 +108,8 @@ test('shares an address that opens the same journey in a new session', async ({ 
   await expect(page.getByText('Lien du trajet copié')).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toBe(page.url());
+  // Two shortest journeys may differ: the link says which algorithm to use
+  expect(link).toContain('algo=a_star');
   expect(link.startsWith(baseURL!)).toBe(true);
 
   const friend = await (await browser.newContext({ locale: 'fr-FR' })).newPage();
@@ -139,7 +146,8 @@ test('computes the way back when swapping', async ({ page }) => {
 });
 
 for (const [path, message] of [
-  ['./route/999999/2371', "La station de départ de ce lien n'existe pas"],
+  ['./route/999999/1629', "La station de départ de ce lien n'existe pas"],
+  ['./route/abc/1629', "La station de départ de ce lien n'existe pas"],
   ['./route/2036/abc', "La station d'arrivée de ce lien n'existe pas"],
   ['./route/2371/1832', 'sont la même station'],
 ]) {
@@ -208,12 +216,82 @@ test('speaks English throughout', async ({ page }) => {
   expect(texts.match(/Ligne |trajet|Correspondance|Paramètres|Réseau|arrêt|Fermer|[A-Z]+\.[A-Z_]+/gi) ?? []).toEqual([]);
 });
 
-test('describes a walk between two stations, and a change of direction', async ({ page }) => {
+test('describes a walk between two stations', async ({ page }) => {
   await page.goto('./route/1715/1722');
   await expect(trip(page)).toContainText('Entièrement à pied');
+  await expect(trip(page)).toContainText("À pied jusqu'à Saint-Lazare");
+});
+
+test('describes a change of direction without making up its duration', async ({ page }) => {
   await page.goto('./route/2009/1888');
-  await expect(trip(page)).toContainText('1 correspondance');
-  await expect(trip(page)).toContainText('Changement de direction à La Fourche');
+  await expect(trip(page)).toContainText('1 changement de sens');
+  await expect(trip(page)).not.toContainText('correspondance');
+  await expect(trip(page).getByRole('listitem').filter({ hasText: /^\S*\s*Changer de sens à La Fourche$/ })).toBeVisible();
+  await expect(trip(page).getByRole('heading', { level: 3 })).toHaveText(['Ligne 13', 'Ligne 13']);
+});
+
+test('leaves every named point of the journey clear of the legend', async ({ page }) => {
+  await page.goto('./route/2009/1888');
+  await expect(trip(page).getByRole('listitem').first()).toBeVisible();
+  const legend = (await page.locator('.cm-legend-control').boundingBox())!;
+  const labels = page.locator('.leaflet-tooltip');
+  await expect(labels).toHaveCount(3);
+  for (const label of await labels.all()) {
+    const box = (await label.boundingBox())!;
+    // The point itself is just below its label
+    const apart = box.x + box.width < legend.x || box.y + box.height + 16 < legend.y || box.y > legend.y + legend.height;
+    expect(apart, await label.innerText()).toBe(true);
+  }
+});
+
+test('turns dark at once when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(LINK);
+  const duration = trip(page).getByText('12 min', { exact: true });
+  await expect(duration).toBeVisible();
+  const [text, body] = await duration.evaluate((element) => {
+    document.documentElement.classList.add('dark-theme');
+    return [getComputedStyle(element).color, getComputedStyle(document.documentElement).getPropertyValue('--cm-on-surface').trim()];
+  });
+  expect(body).toBe('#E8E8F0');
+  expect(text).toBe('rgb(232, 232, 240)');
+});
+
+test('goes from one journey to another and back, without loading the page or the map again', async ({ page }) => {
+  let asked = 0;
+  page.on('request', (request) => { if (request.url().endsWith('/api/route')) asked++; });
+  await page.goto('./');
+  await page.locator('app-map').evaluate((map) => { map.id = 'same-map'; });
+  await choose(page, 'départ', 'chatelet');
+  await choose(page, 'arrivée', 'nation');
+  await page.getByRole('button', { name: 'Trouver un trajet' }).click();
+  await expect(trip(page)).toContainText('Ligne 14');
+  expect(asked).toBe(1);
+  await choose(page, 'arrivée', 'raspail');
+  await expect(trip(page)).toContainText('Raspail');
+  await page.goBack();
+  await expect(trip(page)).not.toContainText('Raspail');
+  await expect(trip(page)).toContainText('Nation');
+  await page.goForward();
+  await expect(trip(page)).toContainText('Raspail');
+  await expect(page.locator('#same-map')).toBeVisible();
+});
+
+test('lets the last stop of a long journey be reached', async ({ page }) => {
+  // Pointe du Lac to Asnières-Gennevilliers Les Courtilles
+  await page.goto('./route/3343819/1662797');
+  const last = trip(page).getByText('Descente').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Données :').last()).toBeAttached();
+});
+
+test('keeps the journey when the search is folded', async ({ page }) => {
+  await page.goto(LINK);
+  await expect(trip(page)).toContainText('Ligne 14');
+  await page.getByRole('button', { name: 'Afficher ou masquer la recherche' }).click();
+  await expect(field(page, 'départ')).toHaveCount(0);
+  await expect(trip(page)).toContainText('Ligne 14');
 });
 
 test('finds a station by voice', async ({ page }) => {
@@ -281,11 +359,19 @@ test('stands still when reduced motion is requested', async ({ page }) => {
   expect(await drawing()).toBe(before);
 });
 
-test('asks nothing from other sites', async ({ page, baseURL }) => {
+test('calls no other site than the IGN for its map', async ({ page, baseURL }) => {
   const hosts = new Set<string>();
   page.on('request', (request) => hosts.add(new URL(request.url()).host));
   await page.goto(LINK);
   await expect(trip(page)).toContainText('Ligne 14');
   await page.waitForLoadState('networkidle');
-  expect([...hosts]).toEqual([new URL(baseURL!).host]);
+  expect([...hosts].sort()).toEqual([new URL(baseURL!).host, 'data.geopf.fr'].sort());
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('IGN');
+});
+
+test('still draws the network and the journey without the base map', async ({ page }) => {
+  await page.goto(LINK);
+  await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Arrivée' })).toBeVisible();
+  await expect(page.locator('.leaflet-tile-loaded')).toHaveCount(0);
+  expect(await page.locator('.leaflet-overlay-pane path').count()).toBeGreaterThan(300);
 });
