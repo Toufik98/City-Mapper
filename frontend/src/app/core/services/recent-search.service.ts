@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { storage } from '../utils/storage';
 
 /**
  * A recent route search entry persisted in localStorage.
@@ -28,7 +29,7 @@ export class RecentSearchService {
    */
   getAll(): RecentSearch[] {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = storage.get(STORAGE_KEY);
       if (!raw) return [];
       return JSON.parse(raw) as RecentSearch[];
     } catch {
@@ -57,11 +58,7 @@ export class RecentSearchService {
       searches.length = MAX_RECENT;
     }
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(searches));
-    } catch {
-      // Storage full — silently fail
-    }
+    storage.set(STORAGE_KEY, JSON.stringify(searches));
     this.list.set(searches);
   }
 
@@ -69,7 +66,7 @@ export class RecentSearchService {
    * Clear all recent searches.
    */
   clear(): void {
-    localStorage.removeItem(STORAGE_KEY);
+    storage.remove(STORAGE_KEY);
     this.list.set([]);
   }
 }

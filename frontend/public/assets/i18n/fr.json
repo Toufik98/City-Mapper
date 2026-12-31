@@ -18,6 +18,7 @@
     "CLEAR_FIELD": "Effacer : {{field}}",
     "SEARCHING": "Recherche…",
     "NO_RESULTS": "Aucune station trouvée",
+    "MORE": "D'autres stations correspondent. Précisez le nom.",
     "FAILED": "Recherche indisponible. Réessayez dans un instant.",
     "PICK_ONE": "Choisissez une station dans la liste.",
     "MIN_CHARS": "Tapez au moins 2 caractères",
@@ -62,7 +63,7 @@
     "LANGUAGE": "Langue",
     "ACCESSIBILITY": "Accessibilité",
     "COLORBLIND_MODE": "Mode daltonien",
-    "COLORBLIND_DESCRIPTION": "Utilise des couleurs à fort contraste et des motifs de lignes",
+    "COLORBLIND_DESCRIPTION": "Couleurs plus contrastées, motifs et numéros de ligne sur la carte",
     "DARK_MODE": "Mode sombre",
     "ALGORITHM": {
       "TITLE": "Algorithme",
@@ -73,6 +74,8 @@
   "ERRORS": {
     "NETWORK": "Impossible de joindre le service. Vérifiez votre connexion.",
     "SERVER": "Le service ne répond pas correctement. Réessayez dans un instant.",
+    "MAP": "La carte n'a pas pu être chargée.",
+    "RELOAD": "Recharger la page",
     "NO_ROUTE": "Aucun trajet ne relie ces deux stations.",
     "SAME_STATION": "Le départ et l'arrivée sont la même station. Changez l'une des deux.",
     "UNKNOWN_DEPARTURE": "La station de départ de ce lien n'existe pas dans le réseau. Choisissez-en une autre.",

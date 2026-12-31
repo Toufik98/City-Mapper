@@ -18,6 +18,7 @@
     "CLEAR_FIELD": "Clear: {{field}}",
     "SEARCHING": "Searching…",
     "NO_RESULTS": "No stations found",
+    "MORE": "More stations match. Type more of the name.",
     "FAILED": "Search is unavailable. Try again in a moment.",
     "PICK_ONE": "Choose a station from the list.",
     "MIN_CHARS": "Type at least 2 characters",
@@ -62,7 +63,7 @@
     "LANGUAGE": "Language",
     "ACCESSIBILITY": "Accessibility",
     "COLORBLIND_MODE": "Colorblind mode",
-    "COLORBLIND_DESCRIPTION": "Uses high-contrast colors and line patterns",
+    "COLORBLIND_DESCRIPTION": "Higher-contrast colours, line patterns and numbers on the map",
     "DARK_MODE": "Dark mode",
     "ALGORITHM": {
       "TITLE": "Algorithm",
@@ -73,6 +74,8 @@
   "ERRORS": {
     "NETWORK": "The service cannot be reached. Check your connection.",
     "SERVER": "The service is not responding properly. Try again in a moment.",
+    "MAP": "The map could not be loaded.",
+    "RELOAD": "Reload the page",
     "NO_ROUTE": "No route links these two stations.",
     "SAME_STATION": "Departure and arrival are the same station. Change one of them.",
     "UNKNOWN_DEPARTURE": "The departure station in this link is not in the network. Choose another one.",

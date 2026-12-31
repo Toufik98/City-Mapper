@@ -1,4 +1,5 @@
 import { createReducer, on } from '@ngrx/store';
+import { storage } from '../../core/utils/storage';
 import * as UIActions from './ui.actions';
 
 export const uiFeatureKey = 'ui';
@@ -12,9 +13,9 @@ export interface UIState {
 }
 
 export const initialUIState: UIState = {
-  language: localStorage.getItem('cm-language') ?? (navigator.language.startsWith('fr') ? 'fr' : 'en'),
-  accessibilityMode: localStorage.getItem('cm-accessibility') === 'true',
-  darkMode: localStorage.getItem('cm-dark-mode') === 'true',
+  language: storage.get('cm-language') ?? (navigator.language.startsWith('fr') ? 'fr' : 'en'),
+  accessibilityMode: storage.get('cm-accessibility') === 'true',
+  darkMode: storage.get('cm-dark-mode') === 'true',
   sidebarOpen: true,
   mapZoom: 12,
 };
@@ -23,13 +24,13 @@ export const uiReducer = createReducer(
   initialUIState,
 
   on(UIActions.setLanguage, (state, { language }) => {
-    localStorage.setItem('cm-language', language);
+    storage.set('cm-language', language);
     return { ...state, language };
   }),
 
   on(UIActions.toggleAccessibility, (state) => {
     const newMode = !state.accessibilityMode;
-    localStorage.setItem('cm-accessibility', String(newMode));
+    storage.set('cm-accessibility', String(newMode));
     return { ...state, accessibilityMode: newMode };
   }),
 
@@ -45,7 +46,7 @@ export const uiReducer = createReducer(
 
   on(UIActions.toggleDarkMode, (state) => {
     const newMode = !state.darkMode;
-    localStorage.setItem('cm-dark-mode', String(newMode));
+    storage.set('cm-dark-mode', String(newMode));
     return { ...state, darkMode: newMode };
   }),
 
