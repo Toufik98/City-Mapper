@@ -2,6 +2,7 @@ import {
   Component,
   ChangeDetectionStrategy,
   ElementRef,
+  computed,
   effect,
   inject,
   input,
@@ -23,7 +24,9 @@ import { StationService } from '../../core/services/station.service';
 import { MetroLineBadgeComponent } from '../../shared/components/metro-line-badge.component';
 import { VoiceInputComponent } from './voice-input.component';
 
-/** Either stations to choose from, or the reason why there are none (a translation key). */
+const MAX_SUGGESTIONS = 10;
+
+/** Stations to choose from, and why there are none or not all (a translation key). */
 interface Suggestions {
   readonly stations: Station[];
   readonly message?: string;
@@ -102,6 +105,8 @@ interface Suggestions {
         <mat-hint>{{ 'SEARCH.PICK_ONE' | translate }}</mat-hint>
       }
     </mat-form-field>
+    <!-- The list is read out option by option; this says why there is none, or not all -->
+    <span class="visually-hidden" role="status">{{ announcement() | translate }}</span>
   `,
   styles: [`
     .station-field {
@@ -147,6 +152,12 @@ export class StationAutocompleteComponent {
     this.query$.pipe(switchMap((query) => this.suggest(query.trim()))),
     { initialValue: { stations: [] } as Suggestions },
   );
+
+  /** A space when there is nothing to say: an empty key is an error for the translation. */
+  readonly announcement = computed(() => {
+    const { message } = this.suggestions();
+    return !message || message === 'SEARCH.SEARCHING' ? ' ' : message;
+  });
 
   private chosen: Station | null = null;
 
@@ -208,8 +219,12 @@ export class StationAutocompleteComponent {
     return concat(
       of({ stations: [], message: 'SEARCH.SEARCHING' }),
       timer(200).pipe(
-        switchMap(() => this.stationService.search(query)),
-        map((stations) => ({ stations, message: stations.length ? undefined : 'SEARCH.NO_RESULTS' })),
+        // One more than shown, to know whether some are left out
+        switchMap(() => this.stationService.search(query, MAX_SUGGESTIONS + 1)),
+        map((stations) => ({
+          stations: stations.slice(0, MAX_SUGGESTIONS),
+          message: !stations.length ? 'SEARCH.NO_RESULTS' : stations.length > MAX_SUGGESTIONS ? 'SEARCH.MORE' : undefined,
+        })),
         catchError(() => of({ stations: [], message: 'SEARCH.FAILED' })),
       ),
     );

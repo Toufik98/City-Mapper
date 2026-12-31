@@ -35,7 +35,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
   template: `
     <mat-card class="route-card" appearance="outlined" role="region" aria-labelledby="route-title">
       <div class="route-header">
-        <h2 id="route-title">{{ 'ROUTE.TITLE' | translate }}</h2>
+        <h2 id="route-title" tabindex="-1" #title>{{ 'ROUTE.TITLE' | translate }}</h2>
         @if (route()) {
           <button mat-icon-button (click)="share.shareCurrentRoute()"
                   [matTooltip]="'SHARE.SHARE_ROUTE' | translate"
@@ -56,7 +56,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
           <p>{{ 'ERRORS.' + code | translate }}</p>
         </div>
         @if (code === 'NETWORK' || code === 'SERVER') {
-          <button mat-stroked-button (click)="trip.retry()">{{ 'ERRORS.RETRY' | translate }}</button>
+          <button mat-stroked-button (click)="title.focus(); trip.retry()">{{ 'ERRORS.RETRY' | translate }}</button>
         }
       } @else if (route(); as found) {
         <p class="total">
@@ -99,6 +99,10 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
         font-size: 18px;
         font-weight: 700;
         color: var(--cm-primary);
+
+        &:focus {
+          outline: none;
+        }
       }
 
       :last-child {

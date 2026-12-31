@@ -14,45 +14,38 @@ import { selectIsAccessible } from '../../store/ui/ui.selectors';
   imports: [MatSlideToggleModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="accessibility-section">
-      <div class="toggle-row">
-        <div class="toggle-info">
-          <span class="toggle-label">{{ 'SETTINGS.COLORBLIND_MODE' | translate }}</span>
-          <span class="toggle-description">{{ 'SETTINGS.COLORBLIND_DESCRIPTION' | translate }}</span>
-        </div>
-        <mat-slide-toggle
-          [checked]="isAccessible()"
-          (change)="onToggle()"
-          [aria-label]="'SETTINGS.COLORBLIND_MODE' | translate" />
-      </div>
-    </div>
+    <mat-slide-toggle
+      labelPosition="before"
+      [checked]="isAccessible()"
+      (change)="onToggle()"
+      aria-describedby="colorblind-description">
+      {{ 'SETTINGS.COLORBLIND_MODE' | translate }}
+    </mat-slide-toggle>
+    <p id="colorblind-description">{{ 'SETTINGS.COLORBLIND_DESCRIPTION' | translate }}</p>
   `,
   styles: [`
-    .accessibility-section {
-      padding: 8px 0;
+    /* The words are part of the target */
+    mat-slide-toggle {
+      display: block;
+      --mat-slide-toggle-label-text-size: 14px;
+      --mat-slide-toggle-label-text-weight: 500;
+
+      ::ng-deep .mdc-form-field {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      ::ng-deep label {
+        flex: 1;
+        margin: 0;
+        padding: 12px 0;
+        cursor: pointer;
+      }
     }
 
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .toggle-info {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .toggle-label {
-      font-weight: 500;
-      font-size: 14px;
-    }
-
-    .toggle-description {
+    p {
       font-size: 12px;
       color: var(--cm-on-surface-variant);
-      margin-top: 2px;
     }
   `],
 })

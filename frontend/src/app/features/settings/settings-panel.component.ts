@@ -31,10 +31,10 @@ import { selectAlgorithm } from '../../store/route/route.selectors';
   template: `
     <mat-card appearance="outlined" class="settings-card">
       <mat-card-header>
-        <mat-card-title class="settings-title">
+        <h2 mat-card-title class="settings-title">
           <mat-icon>settings</mat-icon>
           {{ 'SETTINGS.TITLE' | translate }}
-        </mat-card-title>
+        </h2>
         <button mat-icon-button class="settings-close" (click)="closed.emit()" [attr.aria-label]="'SETTINGS.CLOSE' | translate">
           <mat-icon>close</mat-icon>
         </button>

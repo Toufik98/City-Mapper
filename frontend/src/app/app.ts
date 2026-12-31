@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, computed, effect, inject, Renderer2 } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, OnDestroy, afterNextRender, computed, effect, inject, Renderer2 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
@@ -51,6 +51,8 @@ export class App implements OnInit, OnDestroy {
   private readonly keyboard = inject(KeyboardShortcutService);
   private readonly title = inject(Title);
   private readonly destroy$ = new Subject<void>();
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly trip = inject(TripService);
 
   readonly departure = this.store.selectSignal(selectDeparture);
@@ -69,6 +71,12 @@ export class App implements OnInit, OnDestroy {
   showSettings = false;
 
   constructor(private translate: TranslateService) {
+    // The button that opened or closed the journey is gone, and the focus with it
+    effect(() => {
+      const targets = this.trip.isOpen() ? ['#route-title'] : ['.find-route-btn:enabled', 'app-search-panel input', '.app-toolbar button'];
+      afterNextRender(() => this.recoverFocus(targets), { injector: this.injector });
+    });
+
     // Names the journey in the tab and in the browser history
     effect((onCleanup) => {
       const from = this.departure()?.name;
@@ -111,6 +119,13 @@ export class App implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     this.keyboard.destroy();
+  }
+
+  private recoverFocus(targets: string[]): void {
+    // A page that just opened has no focus to recover
+    if (document.activeElement !== document.body || !navigator.userActivation?.hasBeenActive) return;
+    const found = targets.map((target) => this.host.nativeElement.querySelector<HTMLElement>(target)).find(Boolean);
+    found?.focus({ preventScroll: true });
   }
 
   toggleSettings(): void {
