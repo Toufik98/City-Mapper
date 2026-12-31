@@ -70,6 +70,14 @@ station will do. `?algo=a_star` or `?algo=dijkstra` names the algorithm; the pag
 and falls back to A* without it. The page reads everything from this address, so reloading, going
 back and sharing give the same journey.
 
+## Watching the engine search
+
+A journey offers to replay how Dijkstra, then A*, found it. The platforms, their order and their
+number come from `/api/route/exploration`, asked for on demand; the browser computes none of it.
+The pace of the animation is fixed (`exploration.service.ts`) and says nothing of the speed of the
+engine. With reduced motion there is no animation: the whole search is shown, and can be gone
+through step by step.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
