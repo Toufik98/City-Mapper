@@ -46,6 +46,8 @@ html {
 // ============================================================
 :root {
   --cm-primary: #003B8E;
+  // The platform the engine examines, on the map: 3:1 with the base map of each theme
+  --cm-examined: #003B8E;
   --cm-primary-light: #1565C0;
   --cm-primary-dark: #002A6B;
   --cm-secondary: #00A86B;
@@ -118,6 +120,7 @@ html {
 @media not print {
   html.dark-theme {
     --cm-primary: #5B9BD5;
+    --cm-examined: #002766;
     --cm-primary-light: #82B1E0;
     --cm-primary-dark: #3A7ABF;
     --cm-secondary: #4ECB8F;

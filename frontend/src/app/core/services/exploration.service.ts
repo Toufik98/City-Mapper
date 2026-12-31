@@ -44,12 +44,16 @@ export class ExplorationService {
     });
   }
 
+  /** Shows the view, which then loads the search: nothing plays on the map without its controls. */
   open(): void {
+    this.isOpen.set(true);
+  }
+
+  load(): void {
     const from = this.departure();
     const to = this.arrival();
     if (!from || !to) return;
     this.canPlay.set(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    this.isOpen.set(true);
     this.error.set(null);
     this.request?.unsubscribe();
     this.request = this.routes.explore(from.id, to.id).subscribe({

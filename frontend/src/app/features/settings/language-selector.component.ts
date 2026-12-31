@@ -18,6 +18,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
   template: `
     <div class="language-section">
       <span class="section-label" id="language-title">{{ 'SETTINGS.LANGUAGE' | translate }}</span>
+      <span class="loading" role="status">{{ languages.loading() ? ('SETTINGS.LANGUAGE_LOADING' | translate) : '' }}</span>
       <mat-button-toggle-group
         [value]="currentLang()"
         (change)="onLanguageChange($event.value, $event.source.buttonToggleGroup)"
@@ -35,6 +36,12 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
       padding: 8px 0;
     }
 
+    .loading {
+      margin: 0 12px 0 auto;
+      font-size: 13px;
+      color: var(--cm-on-surface-variant);
+    }
+
     .section-label {
       font-weight: 500;
       font-size: 14px;
@@ -43,7 +50,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
 })
 export class LanguageSelectorComponent {
   private readonly store = inject(Store);
-  private readonly languages = inject(LanguageService);
+  readonly languages = inject(LanguageService);
 
   readonly currentLang = this.store.selectSignal(selectLanguage);
 

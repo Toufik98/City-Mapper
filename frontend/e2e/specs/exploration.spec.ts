@@ -129,7 +129,7 @@ test('keeps the focus when the search is asked for again', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Comment le moteur a cherché' })).toBeFocused();
 });
 
-test('says so, and keeps the focus, when the script of the view is missing', async ({ page, request }) => {
+test('says so, keeps the focus, and starts afresh with the journey, when the script of the view is missing', async ({ page, request }) => {
   await page.route('**/*.js', async (route) => {
     const body = await (await request.get(route.request().url())).text();
     if (body.includes('explored-by')) await route.abort();
@@ -137,10 +137,60 @@ test('says so, and keeps the focus, when the script of the view is missing', asy
   });
   await page.goto(LINK);
   await trip(page).getByRole('button', { name: 'Voir le moteur chercher' }).press('Enter');
-  await expect(trip(page).getByRole('alert')).toContainText('Impossible de joindre le service');
+  await expect(trip(page).getByRole('alert')).toContainText('Rechargez la page pour réessayer : votre trajet sera conservé.');
   await expect(page.getByRole('heading', { name: 'Votre trajet' })).toBeFocused();
+  // Nothing plays on the map without its controls
+  await page.waitForTimeout(500);
+  await expect(explored(page)).toHaveCount(0);
   await trip(page).getByRole('button', { name: 'Revenir au trajet' }).press('Enter');
   await expect(trip(page).getByRole('button', { name: 'Voir le moteur chercher' })).toBeFocused();
+
+  await trip(page).getByRole('button', { name: 'Voir le moteur chercher' }).click();
+  await page.unroute('**/*.js');
+  await trip(page).getByRole('button', { name: 'Recharger la page' }).click();
+  await expect(trip(page).getByRole('alert')).toHaveCount(0);
+  await expect(trip(page)).toContainText('Ligne 14');
+  await trip(page).getByRole('button', { name: 'Voir le moteur chercher' }).click();
+  await expect(slider(page)).toBeVisible();
+});
+
+for (const [theme, dark, map] of [['light', 'false', 0.75], ['dark', 'true', 0.247]] as const) {
+  test(`sets the ring off from the ${theme} base map, and draws the same one in the legend`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('cm-dark-mode', value), dark);
+    await open(page);
+    const [halo, head, legend, legendHalo] = await page.evaluate(() => {
+      const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+      return [style('.cm-explored-halo').stroke, style('.cm-explored-head').stroke, style('.legend .examined').borderTopColor, style('.legend .examined').outlineColor];
+    });
+    expect([legend, legendHalo]).toEqual([head, halo]);
+    const luminance = (color: string) => {
+      const [r, g, b] = color.match(/\d+/g)!.map((c) => (Number(c) / 255 <= 0.04045 ? Number(c) / 255 / 12.92 : ((Number(c) / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    // The median luminance measured on the tiles of the IGN, which the tests do not load
+    expect(contrast(luminance(head), map)).toBeGreaterThanOrEqual(3);
+    // Without tiles, one of the two still stands out
+    expect(contrast(luminance(head), luminance(halo))).toBeGreaterThanOrEqual(3);
+  });
+}
+
+test('keeps the controls in place from one step to the next', async ({ page }) => {
+  // Nation to Opéra: long names among its 263 platforms
+  await open(page, './route/1651/1846');
+  await trip(page).getByRole('button', { name: 'Pause' }).click();
+  const places = await slider(page).evaluate(async (input: HTMLInputElement) => {
+    const found = new Set<number>();
+    for (let step = 1; step <= Number(input.max); step++) {
+      input.value = String(step);
+      input.dispatchEvent(new Event('input'));
+      await new Promise(requestAnimationFrame);
+      const panel = input.closest('app-exploration')!.getBoundingClientRect();
+      found.add(Math.round(input.getBoundingClientRect().top - panel.top));
+    }
+    return [...found];
+  });
+  expect(places).toHaveLength(1);
 });
 
 test('explains the marks of the map, and the steps that add none', async ({ page }) => {

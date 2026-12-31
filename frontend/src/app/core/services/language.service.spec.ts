@@ -42,8 +42,21 @@ describe('LanguageService', () => {
     answer('fr', 'Bonjour');
     service.choose('en');
     expect(shown()).toEqual({ language: 'fr', text: 'Bonjour', remembered: null, failed: null });
+    expect(service.loading()).toBe(true);
     answer('en', 'Hello');
     expect(shown()).toEqual({ language: 'en', text: 'Hello', remembered: 'en', failed: null });
+  });
+
+  it('stops waiting on any outcome', () => {
+    setUp('fr');
+    service.start().subscribe();
+    answer('fr', 'Bonjour');
+    service.choose('en');
+    answers['en'].error('gone');
+    expect(service.loading()).toBe(false);
+    service.choose('en');
+    service.choose('fr');
+    expect(service.loading()).toBe(false);
   });
 
   it('stays in the previous language after a failure, and loads the texts the next time', () => {

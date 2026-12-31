@@ -165,6 +165,22 @@ test('tries the language again from the message, and keeps the focus', async ({ 
   await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
 });
 
+test('says that a language is on its way', async ({ page }) => {
+  const answer = Promise.withResolvers<void>();
+  await page.route('**/en.json', async (route) => {
+    await answer.promise;
+    await route.continue();
+  });
+  await page.goto(LINK);
+  await choose(page, 'English');
+  const status = page.getByRole('dialog').getByRole('status');
+  await expect(status).toHaveText('Chargement…');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  answer.resolve();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(status).toBeEmpty();
+});
+
 test('starts again in French after the English texts failed to load', async ({ page }) => {
   await page.route('**/en.json', (route) => route.abort());
   await page.goto(LINK);

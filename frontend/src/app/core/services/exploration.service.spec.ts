@@ -39,16 +39,18 @@ describe('ExplorationService', () => {
     vi.unstubAllGlobals();
   });
 
-  it('asks the engine only once opened, for the journey shown', () => {
+  it('asks the engine only once the view is there, for the journey shown', () => {
     const { service, explore } = setup();
-    expect(explore).not.toHaveBeenCalled();
     service.open();
+    expect(service.isOpen()).toBe(true);
+    expect(explore).not.toHaveBeenCalled();
+    service.load();
     expect(explore).toHaveBeenCalledExactlyOnceWith(2009, 1888);
   });
 
   it('replays the first search to its end, then stops', () => {
     const { service } = setup();
-    service.open();
+    service.load();
     expect(service.step()).toBe(1);
     expect(service.playing()).toBe(true);
     vi.advanceTimersByTime(60_000);
@@ -60,7 +62,7 @@ describe('ExplorationService', () => {
 
   it('shows the complete search, without moving, when motion is reduced', () => {
     const { service } = setup({ reduced: true });
-    service.open();
+    service.load();
     expect(service.canPlay()).toBe(false);
     expect(service.step()).toBe(5);
     service.select(1);
@@ -71,7 +73,7 @@ describe('ExplorationService', () => {
 
   it('goes step by step within the search, pausing it', () => {
     const { service } = setup();
-    service.open();
+    service.load();
     service.goTo(4);
     expect(service.playing()).toBe(false);
     vi.advanceTimersByTime(60_000);
@@ -85,6 +87,7 @@ describe('ExplorationService', () => {
   it('closes when the journey changes', () => {
     const { service } = setup();
     service.open();
+    service.load();
     const store = TestBed.inject(MockStore);
     store.overrideSelector(selectCurrentRoute, { segments: [] } as never);
     store.refreshState();
@@ -97,13 +100,14 @@ describe('ExplorationService', () => {
   it('says so when the engine does not answer', () => {
     const { service } = setup({ answer: throwError(() => new Error('down')) });
     service.open();
+    service.load();
     expect(service.error()).toBe('SERVER');
     expect(service.isOpen()).toBe(true);
   });
 
   it('forgets a pending answer once closed', () => {
     const { service } = setup({ answer: NEVER });
-    service.open();
+    service.load();
     service.close();
     expect(service.exploration()).toBeNull();
   });

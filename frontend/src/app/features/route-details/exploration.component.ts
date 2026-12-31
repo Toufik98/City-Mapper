@@ -22,7 +22,7 @@ import { selectAllStations, selectStationByPlatform } from '../../store/station/
 
     @if (search.error(); as code) {
       <p class="failure" role="alert">{{ 'ERRORS.' + code | translate }}</p>
-      <button mat-stroked-button (click)="heading.focus(); search.open()">{{ 'ERRORS.RETRY' | translate }}</button>
+      <button mat-stroked-button (click)="heading.focus(); search.load()">{{ 'ERRORS.RETRY' | translate }}</button>
     } @else if (search.exploration(); as found) {
       <fieldset>
         <legend class="visually-hidden">{{ 'SETTINGS.ALGORITHM.TITLE' | translate }}</legend>
@@ -144,9 +144,14 @@ import { selectAllStations, selectStationByPlatform } from '../../store/station/
       accent-color: var(--cm-primary);
     }
 
-    /* Three lines, whatever the step: the controls below must not move */
+    /* Room for a station name and an explanation of two lines each: the controls below must not move.
+       Only the longest name, at Villejuif, takes one more */
     .now {
-      min-height: 84px;
+      min-height: 111px;
+
+      @media (max-width: 340px) {
+        min-height: 132px;
+      }
 
       span,
       strong {
@@ -209,7 +214,9 @@ import { selectAllStations, selectStationByPlatform } from '../../store/station/
       .examined {
         width: 16px;
         height: 16px;
-        border: 4px solid var(--cm-primary);
+        border: 4px solid var(--cm-examined);
+        outline: 2px solid #FFFFFF;
+        box-shadow: inset 0 0 0 2px #FFFFFF;
       }
     }
 
@@ -263,6 +270,7 @@ export class ExplorationComponent {
   });
 
   constructor() {
+    this.search.load();
     // The button that opened this view is gone
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
     // Once at full height, as the page may be too short to scroll before

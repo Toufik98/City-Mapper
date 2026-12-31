@@ -52,6 +52,7 @@
   "EXPLORATION": {
     "OPEN": "Watch the engine search",
     "TITLE": "How the engine searched",
+    "MISSING": "This view could not be loaded. Reload the page to try again: your journey will be kept.",
     "LOADING": "The engine is searching again…",
     "FEWER": "For this journey, Dijkstra explored {{dijkstra}} platforms and A* {{aStar}}, {{fewer}} fewer.",
     "SAME": "For this journey, Dijkstra and A* explored as many platforms: {{aStar}}.",
@@ -87,6 +88,7 @@
     "TITLE": "Settings",
     "CLOSE": "Close settings",
     "LANGUAGE": "Language",
+    "LANGUAGE_LOADING": "Loading…",
     "ACCESSIBILITY": "Accessibility",
     "COLORBLIND_MODE": "Colorblind mode",
     "COLORBLIND_DESCRIPTION": "Higher-contrast colours, line patterns and numbers on the map",

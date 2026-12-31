@@ -65,8 +65,12 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
         @defer (on immediate) {
           <app-exploration (closed)="closeExploration()" />
         } @error {
-          <p role="alert">{{ 'ERRORS.NETWORK' | translate }}</p>
-          <button mat-stroked-button (click)="closeExploration()">{{ 'EXPLORATION.BACK' | translate }}</button>
+          <div class="missing">
+            <!-- The browser does not ask again for a script that failed: only a new page does. Its address keeps the journey -->
+            <p role="alert">{{ 'EXPLORATION.MISSING' | translate }}</p>
+            <button mat-stroked-button (click)="reload()">{{ 'ERRORS.RELOAD' | translate }}</button>
+            <button mat-stroked-button (click)="closeExploration()">{{ 'EXPLORATION.BACK' | translate }}</button>
+          </div>
         }
       } @else if (route(); as found) {
         <p class="total">
@@ -154,6 +158,12 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
       color: var(--cm-on-surface-variant);
     }
 
+    .missing {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
     .explore {
       margin-top: 16px;
     }
@@ -211,6 +221,10 @@ export class RouteDetailsComponent {
     // The button goes away. The view takes the focus once loaded; if it cannot be, it stays here
     title.focus({ preventScroll: true });
     this.exploration.open();
+  }
+
+  reload(): void {
+    location.reload();
   }
 
   closeExploration(): void {

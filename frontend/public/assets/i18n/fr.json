@@ -52,6 +52,7 @@
   "EXPLORATION": {
     "OPEN": "Voir le moteur chercher",
     "TITLE": "Comment le moteur a cherché",
+    "MISSING": "Cette vue n'a pas pu être chargée. Rechargez la page pour réessayer : votre trajet sera conservé.",
     "LOADING": "Le moteur refait la recherche…",
     "FEWER": "Pour ce trajet, Dijkstra a exploré {{dijkstra}} quais et A* {{aStar}}, soit {{fewer}} de moins.",
     "SAME": "Pour ce trajet, Dijkstra et A* ont exploré autant de quais : {{aStar}}.",
@@ -87,6 +88,7 @@
     "TITLE": "Paramètres",
     "CLOSE": "Fermer les paramètres",
     "LANGUAGE": "Langue",
+    "LANGUAGE_LOADING": "Chargement…",
     "ACCESSIBILITY": "Accessibilité",
     "COLORBLIND_MODE": "Mode daltonien",
     "COLORBLIND_DESCRIPTION": "Couleurs plus contrastées, motifs et numéros de ligne sur la carte",

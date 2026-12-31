@@ -38,7 +38,7 @@ const PANEL_WIDTH = 412;
   standalone: true,
   imports: [TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div #mapContainer class="map-container" [class.exploring]="exploration.isOpen()" role="region" [attr.aria-label]="'MAP.LABEL' | translate"></div>`,
+  template: `<div #mapContainer class="map-container" [class.exploring]="exploration.exploration()" role="region" [attr.aria-label]="'MAP.LABEL' | translate"></div>`,
   styles: [`
     :host {
       display: block;
@@ -128,8 +128,12 @@ const PANEL_WIDTH = 412;
       stroke: var(--cm-surface);
     }
 
+    :host ::ng-deep .cm-explored-halo {
+      stroke: #FFFFFF;
+    }
+
     :host ::ng-deep .cm-explored-head {
-      stroke: var(--cm-primary);
+      stroke: var(--cm-examined);
     }
   `],
 })

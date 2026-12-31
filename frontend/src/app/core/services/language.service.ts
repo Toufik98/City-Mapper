@@ -23,6 +23,9 @@ export class LanguageService {
   /** The language whose texts could not be loaded: the previous one stays. */
   readonly failed = signal<string | null>(null);
 
+  /** Whether the texts of the language chosen are on their way. */
+  readonly loading = signal(false);
+
   /** Before the first display: the language of the visitor, else French. Fails without either. */
   start(): Observable<void> {
     const wanted = this.current();
@@ -41,13 +44,18 @@ export class LanguageService {
 
   choose(language: string): void {
     this.request?.unsubscribe();
+    this.loading.set(true);
     this.request = this.load(language).subscribe({
       next: () => {
+        this.loading.set(false);
         this.failed.set(null);
         storage.set('cm-language', language);
         this.show(language);
       },
-      error: () => this.failed.set(language),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(language);
+      },
     });
   }
 

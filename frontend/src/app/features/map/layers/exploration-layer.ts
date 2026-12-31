@@ -7,7 +7,8 @@ import { Station } from '../../../core/models/station.model';
  */
 export class ExplorationLayer {
   private readonly layerGroup = L.featureGroup();
-  private readonly head = L.circleMarker([0, 0], { className: 'cm-explored-head', radius: 12, fill: false, weight: 5, interactive: false });
+  /** The platform being examined: a ring, over a wider one that sets it off from any background. */
+  private readonly head = ['cm-explored-halo', 'cm-explored-head'].map((className) => L.circleMarker([0, 0], { className, fill: false, interactive: false }));
   /** What each step adds to the map: nothing when only another platform of a station is reached. */
   private steps: { at: L.LatLng | null; shapes: L.Path[] }[] = [];
   private shown = 0;
@@ -43,14 +44,16 @@ export class ExplorationLayer {
       this.steps[this.shown - 1].shapes.forEach((shape) => this.layerGroup.removeLayer(shape));
     }
     const at = this.steps[this.shown - 1]?.at;
-    if (at) this.head.setLatLng(at).addTo(this.layerGroup).bringToFront();
-    else this.head.remove();
+    for (const ring of this.head) {
+      if (at) ring.setLatLng(at).addTo(this.layerGroup).bringToFront();
+      else ring.remove();
+    }
   }
 
   /** Smaller marks when much of the network is in view. */
   scaleTo(zoom: number): void {
     this.radius = zoom < 13 ? 3 : 5;
-    this.head.setRadius(this.radius * 2.4).setStyle({ weight: this.radius });
+    this.head.forEach((ring, i) => ring.setRadius(this.radius * 2.4).setStyle({ weight: this.radius + (i ? 0 : 4) }));
     for (const shape of this.steps.flatMap((step) => step.shapes)) {
       if (shape instanceof L.CircleMarker) shape.setRadius(this.radius);
     }
