@@ -25,6 +25,7 @@ import {
 import { selectSidebarOpen, selectDarkMode, selectLanguage } from './store/ui/ui.selectors';
 import { toggleSidebar, toggleDarkMode } from './store/ui/ui.actions';
 import { KeyboardShortcutService } from './core/services/keyboard-shortcut.service';
+import { ExplorationService } from './core/services/exploration.service';
 import { TripService } from './core/services/trip.service';
 
 @Component({
@@ -54,6 +55,7 @@ export class App implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly trip = inject(TripService);
+  readonly exploration = inject(ExplorationService);
 
   readonly departure = this.store.selectSignal(selectDeparture);
   readonly arrival = this.store.selectSignal(selectArrival);

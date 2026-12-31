@@ -49,6 +49,26 @@
     "MAY_STAY_ON_BOARD": "Les données ne disent pas s'il faut changer de train.",
     "WALK": "À pied jusqu'à {{station}}"
   },
+  "EXPLORATION": {
+    "OPEN": "Voir le moteur chercher",
+    "TITLE": "Comment le moteur a cherché",
+    "LOADING": "Le moteur refait la recherche…",
+    "FEWER": "Pour ce trajet, Dijkstra a exploré {{dijkstra}} quais et A* {{aStar}}, soit {{fewer}} de moins.",
+    "SAME": "Pour ce trajet, Dijkstra et A* ont exploré autant de quais : {{aStar}}.",
+    "BOTH": "Les deux trouvent un trajet de {{duration}}. Le réseau compte {{network}} quais.",
+    "PLATFORM": "{{station}}, ligne {{line}}",
+    "PLATFORMS": "{{count}} quais",
+    "STEP": "Quai {{step}} sur {{total}}",
+    "START": "Station de départ",
+    "REACHED": "À {{duration}} du départ, atteint depuis {{station}}, ligne {{line}}",
+    "SLIDER": "Avancement de la recherche",
+    "PREVIOUS": "Quai précédent",
+    "NEXT": "Quai suivant",
+    "PLAY": "Lecture",
+    "PAUSE": "Pause",
+    "NOTE": "Dijkstra explore les quais par temps de trajet croissant depuis le départ. A* y ajoute une estimation du temps restant, tirée de la distance à vol d'oiseau. Une station a un quai par ligne et par sens, elle peut donc revenir plusieurs fois. L'ordre est celui du moteur ; le rythme de l'animation ne dit rien de sa vitesse.",
+    "BACK": "Revenir au trajet"
+  },
   "MAP": {
     "LABEL": "Carte du métro. La recherche et le détail du trajet donnent les mêmes informations en texte.",
     "LEGEND": "Lignes de métro",

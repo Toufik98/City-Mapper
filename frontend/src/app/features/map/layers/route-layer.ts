@@ -78,7 +78,7 @@ export class RouteLayer {
       L.circleMarker(stop, { radius: 3, fillColor: '#FFFFFF', color: '#333333', weight: 1, fillOpacity: 1, interactive: false }).addTo(this.layerGroup);
     }
     // Changes are named below, the ends above: fewer names meet
-    const named = changes.map(([at, name]) => this.addMarker(at, '#FFFFFF', '#333333', name, 'bottom'));
+    const named = changes.map(([at, name]) => this.addMarker(at, '#FFFFFF', '#333333', name, 'bottom', 'cm-change-label'));
     const departure = this.addMarker(path[0], '#00853E', '#FFFFFF', labels.departure, 'top');
     const arrival = this.addMarker(path[path.length - 1], '#C62828', '#FFFFFF', labels.arrival, 'top');
     this.labels = [
@@ -151,16 +151,16 @@ export class RouteLayer {
     this.numbers = [];
   }
 
-  private addMarker(at: L.LatLng, fillColor: string, color: string, label: string, direction: Side): L.Tooltip {
+  private addMarker(at: L.LatLng, fillColor: string, color: string, label: string, direction: Side, className = ''): L.Tooltip {
     const marker = L.circleMarker(at, { radius: 8, fillColor, color, weight: 3, fillOpacity: 1, interactive: false })
-      .bindTooltip(label, { direction, permanent: true, offset: labelOffset(direction) })
+      .bindTooltip(label, { className, direction, permanent: true, offset: labelOffset(direction) })
       .addTo(this.layerGroup);
     return marker.getTooltip()!;
   }
 
   private trace(path: L.LatLng[]): void {
     const dot = L.circleMarker(path[0], {
-      radius: 6, fillColor: '#003B8E', color: '#FFFFFF', weight: 2, fillOpacity: 1, interactive: false,
+      className: 'cm-route-dot', radius: 6, fillColor: '#003B8E', color: '#FFFFFF', weight: 2, fillOpacity: 1, interactive: false,
     }).addTo(this.layerGroup);
     let start: number | null = null;
 

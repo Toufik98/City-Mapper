@@ -27,7 +27,7 @@
   </p>
 
   <!-- Main content area -->
-  <main class="app-content" [class.has-trip]="trip.isOpen()">
+  <main class="app-content" [class.has-trip]="trip.isOpen()" [class.exploring]="exploration.isOpen()">
     <div class="panel">
       @if (sidebarOpen()) {
         <app-search-panel class="panel-search" />

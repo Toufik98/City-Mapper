@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,14 +17,16 @@ import * as L from 'leaflet';
 import { environment } from '../../../environments/environment';
 import { METRO_LINE_COLORS } from '../../core/constants/metro-lines';
 import { AccessibilityService } from '../../core/services/accessibility.service';
+import { ExplorationService } from '../../core/services/exploration.service';
 import { TripService } from '../../core/services/trip.service';
 import { compareLines, lineLabel } from '../../core/utils/metro-line';
 import { LegendControl } from './controls/legend-control';
+import { ExplorationLayer } from './layers/exploration-layer';
 import { LineLayer } from './layers/line-layer';
 import { RouteLayer } from './layers/route-layer';
 import { StationLayer } from './layers/station-layer';
 import { selectDeparture, selectItinerary } from '../../store/route/route.selectors';
-import { selectStationGroups, selectTracks } from '../../store/station/station.selectors';
+import { selectStationByPlatform, selectStationGroups, selectTracks } from '../../store/station/station.selectors';
 import { setMapZoom } from '../../store/ui/ui.actions';
 import { selectSidebarOpen } from '../../store/ui/ui.selectors';
 
@@ -35,7 +38,7 @@ const PANEL_WIDTH = 412;
   standalone: true,
   imports: [TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div #mapContainer class="map-container" role="region" [attr.aria-label]="'MAP.LABEL' | translate"></div>`,
+  template: `<div #mapContainer class="map-container" [class.exploring]="exploration.isOpen()" role="region" [attr.aria-label]="'MAP.LABEL' | translate"></div>`,
   styles: [`
     :host {
       display: block;
@@ -100,6 +103,34 @@ const PANEL_WIDTH = 412;
     :host ::ng-deep .cm-route-outline {
       stroke: var(--cm-on-surface);
     }
+
+    :host ::ng-deep .exploring .cm-station {
+      opacity: 0.3;
+    }
+
+    :host ::ng-deep .exploring :is(.cm-change-label, .cm-route-dot) {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      :host ::ng-deep .exploring .cm-legend-control {
+        display: none;
+      }
+    }
+
+    /* No line of the network is black or white */
+    :host ::ng-deep .cm-explored-link {
+      stroke: var(--cm-on-surface);
+    }
+
+    :host ::ng-deep .cm-explored-station {
+      fill: var(--cm-on-surface);
+      stroke: var(--cm-surface);
+    }
+
+    :host ::ng-deep .cm-explored-head {
+      stroke: var(--cm-primary);
+    }
   `],
 })
 export class MapComponent implements OnDestroy {
@@ -108,8 +139,10 @@ export class MapComponent implements OnDestroy {
   private readonly accessibility = inject(AccessibilityService);
   private readonly translate = inject(TranslateService);
   private readonly trip = inject(TripService);
+  readonly exploration = inject(ExplorationService);
 
   private readonly stations = this.store.selectSignal(selectStationGroups);
+  private readonly byPlatform = this.store.selectSignal(selectStationByPlatform);
   private readonly tracks = this.store.selectSignal(selectTracks);
   private readonly steps = this.store.selectSignal(selectItinerary);
   private readonly departure = this.store.selectSignal(selectDeparture);
@@ -120,6 +153,7 @@ export class MapComponent implements OnDestroy {
   private readonly lineLayer = new LineLayer(this.accessibility);
   private readonly stationLayer = new StationLayer(this.accessibility);
   private readonly routeLayer = new RouteLayer(this.accessibility);
+  private readonly explorationLayer = new ExplorationLayer();
   private readonly legend = new LegendControl({ position: 'bottomright' });
   private zoomControl: L.Control.Zoom | null = null;
   private readonly map = signal<L.Map | null>(null);
@@ -159,10 +193,19 @@ export class MapComponent implements OnDestroy {
       });
     });
 
+    effect(() => {
+      if (!this.map()) return;
+      this.explorationLayer.setRun(this.exploration.run(), this.byPlatform());
+      this.explorationLayer.show(untracked(this.exploration.step));
+    });
+
+    effect(() => this.explorationLayer.show(this.exploration.step()));
+
     // A new journey, or none, is worth a new framing
     effect(() => {
       this.steps();
       this.sidebarOpen();
+      this.exploration.exploration();
       this.moved = false;
       this.fit();
     });
@@ -199,12 +242,14 @@ export class MapComponent implements OnDestroy {
     this.lineLayer.addTo(map);
     this.stationLayer.addTo(map);
     this.routeLayer.addTo(map);
+    this.explorationLayer.addTo(map);
     // Its texts are in the panel; the drawing has nothing to read out
     for (const pane of ['overlayPane', 'markerPane', 'tooltipPane']) map.getPane(pane)!.ariaHidden = 'true';
     this.legend.addTo(map);
 
     map.on('zoomend', () => {
       this.stationLayer.scaleTo(map.getZoom());
+      this.explorationLayer.scaleTo(map.getZoom());
       this.store.dispatch(setMapZoom({ zoom: map.getZoom() }));
     });
     map.on('dragstart', () => (this.moved = true));
@@ -222,14 +267,20 @@ export class MapComponent implements OnDestroy {
     const route = this.routeLayer.getBounds();
     const bounds = route ?? this.lineLayer.getBounds();
     if (!bounds) return;
+    // Room for everything both algorithms explored, so that the map holds still from one to the other
+    for (const { platformId } of this.exploration.exploration()?.runs.flatMap((run) => run.visited) ?? []) {
+      const station = this.byPlatform().get(platformId);
+      if (station?.latitude && station.longitude) bounds.extend([station.latitude, station.longitude]);
+    }
     const panelShown = this.sidebarOpen() || this.trip.isOpen();
     const wide = window.matchMedia('(min-width: 769px)').matches;
     const behindPanel = panelShown && wide;
+    const exploring = this.exploration.exploration() !== null;
     this.map()?.fitBounds(bounds, {
       // A route needs room for its labels, and to stay clear of the controls: on the right of wide
       // screens, in the corners of narrow ones
       paddingTopLeft: [(behindPanel ? PANEL_WIDTH : 0) + (route ? 40 : 12), route ? 48 : 12],
-      paddingBottomRight: !route ? [12, 12] : wide ? [190, 48] : [84, 84],
+      paddingBottomRight: !route ? [12, 12] : wide ? [190, 48] : exploring ? [84, 28] : [84, 84],
       animate: false,
     });
   }

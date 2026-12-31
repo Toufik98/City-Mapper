@@ -166,6 +166,13 @@
     flex: 0 0 max(40dvh, 220px);
   }
 
+  // The map stays in sight above the controls that act on it
+  .exploring .map-area {
+    position: sticky;
+    top: 0;
+    z-index: var(--cm-z-map);
+  }
+
   .panel-route {
     order: 3;
   }

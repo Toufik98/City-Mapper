@@ -49,6 +49,26 @@
     "MAY_STAY_ON_BOARD": "The data do not say whether you need to change trains.",
     "WALK": "Walk to {{station}}"
   },
+  "EXPLORATION": {
+    "OPEN": "Watch the engine search",
+    "TITLE": "How the engine searched",
+    "LOADING": "The engine is searching again…",
+    "FEWER": "For this journey, Dijkstra explored {{dijkstra}} platforms and A* {{aStar}}, {{fewer}} fewer.",
+    "SAME": "For this journey, Dijkstra and A* explored as many platforms: {{aStar}}.",
+    "BOTH": "Both find a journey of {{duration}}. The network has {{network}} platforms.",
+    "PLATFORM": "{{station}}, line {{line}}",
+    "PLATFORMS": "{{count}} platforms",
+    "STEP": "Platform {{step}} of {{total}}",
+    "START": "Departure station",
+    "REACHED": "{{duration}} from the departure, reached from {{station}}, line {{line}}",
+    "SLIDER": "Progress of the search",
+    "PREVIOUS": "Previous platform",
+    "NEXT": "Next platform",
+    "PLAY": "Play",
+    "PAUSE": "Pause",
+    "NOTE": "Dijkstra explores platforms by increasing travel time from the departure. A* adds an estimate of the time left, drawn from the straight-line distance. A station has one platform per line and direction, so it can come up several times. The order is the engine's own; the pace of the animation says nothing of its speed.",
+    "BACK": "Back to the journey"
+  },
   "MAP": {
     "LABEL": "Metro map. The search and the route details give the same information as text.",
     "LEGEND": "Metro lines",

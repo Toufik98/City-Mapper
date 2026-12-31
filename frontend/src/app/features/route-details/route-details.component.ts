@@ -1,13 +1,15 @@
-import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Injector, afterNextRender, computed, inject, viewChild } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
+import { MatButton, MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
+import { ExplorationComponent } from './exploration.component';
 import { ItineraryComponent } from './itinerary.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner.component';
 import { DurationPipe } from '../../shared/pipes/duration.pipe';
+import { ExplorationService } from '../../core/services/exploration.service';
 import { ShareRouteService } from '../../core/services/share-route.service';
 import { TripService } from '../../core/services/trip.service';
 import {
@@ -27,6 +29,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
     MatButtonModule,
     MatTooltipModule,
     TranslateModule,
+    ExplorationComponent,
     ItineraryComponent,
     LoadingSpinnerComponent,
     DurationPipe,
@@ -58,6 +61,13 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
         @if (code === 'NETWORK' || code === 'SERVER') {
           <button mat-stroked-button (click)="title.focus(); trip.retry()">{{ 'ERRORS.RETRY' | translate }}</button>
         }
+      } @else if (exploration.isOpen()) {
+        @defer (on immediate) {
+          <app-exploration (closed)="closeExploration()" />
+        } @error {
+          <p>{{ 'ERRORS.NETWORK' | translate }}</p>
+          <button mat-stroked-button (click)="closeExploration()">{{ 'EXPLORATION.BACK' | translate }}</button>
+        }
       } @else if (route(); as found) {
         <p class="total">
           <strong>{{ found.totalDurationSeconds | duration: 'compact' }}</strong>
@@ -78,6 +88,7 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
             · {{ 'ROUTE.COMPUTATION_TIME' | translate: { time: milliseconds().format(found.computationTimeMs) } }}
           }
         </p>
+        <button mat-stroked-button class="explore" #explore (click)="exploration.open()">{{ 'EXPLORATION.OPEN' | translate }}</button>
       }
     </mat-card>
   `,
@@ -143,6 +154,10 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
       color: var(--cm-on-surface-variant);
     }
 
+    .explore {
+      margin-top: 16px;
+    }
+
     @media (max-width: 768px) {
       .route-card {
         border-radius: 0;
@@ -170,6 +185,9 @@ export class RouteDetailsComponent {
   private readonly store = inject(Store);
   readonly share = inject(ShareRouteService);
   readonly trip = inject(TripService);
+  readonly exploration = inject(ExplorationService);
+  private readonly injector = inject(Injector);
+  private readonly exploreButton = viewChild<MatButton>('explore');
 
   readonly route = this.store.selectSignal(selectCurrentRoute);
   readonly steps = this.store.selectSignal(selectItinerary);
@@ -188,4 +206,9 @@ export class RouteDetailsComponent {
     return found.length ? found : [{ key: 'ROUTE.DIRECT', count: 0 }];
   });
   readonly milliseconds = computed(() => new Intl.NumberFormat(this.language(), { maximumFractionDigits: 2 }));
+
+  closeExploration(): void {
+    this.exploration.close();
+    afterNextRender(() => this.exploreButton()?.focus(), { injector: this.injector });
+  }
 }
