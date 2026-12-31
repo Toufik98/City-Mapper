@@ -35,8 +35,10 @@ html {
 }
 
 // Dark theme override
-html.dark-theme {
-  @include mat.all-component-colors($city-mapper-dark-theme);
+@media not print {
+  html.dark-theme {
+    @include mat.all-component-colors($city-mapper-dark-theme);
+  }
 }
 
 // ============================================================
@@ -61,6 +63,11 @@ html.dark-theme {
   // Icon buttons a finger can hit (44 px)
   --mat-icon-button-state-layer-size: 44px;
   --mat-icon-button-container-shape: 22px;
+  --mat-button-text-container-height: 44px;
+  --mat-button-filled-container-height: 44px;
+  --mat-button-outlined-container-height: 44px;
+  --mat-button-toggle-height: 44px;
+  --mat-radio-state-layer-size: 44px;
 
   // Elevation shadows
   --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -108,27 +115,29 @@ html.dark-theme {
 // ============================================================
 // Dark Mode CSS Custom Properties
 // ============================================================
-html.dark-theme {
-  --cm-primary: #5B9BD5;
-  --cm-primary-light: #82B1E0;
-  --cm-primary-dark: #3A7ABF;
-  --cm-secondary: #4ECB8F;
-  --cm-secondary-light: #72D6A6;
-  --cm-tertiary: #FFCA40;
-  --cm-error: #FF6B7A;
-  --cm-surface: #1A1A2E;
-  --cm-surface-variant: #252540;
-  --cm-on-surface: #E8E8F0;
-  --cm-on-surface-variant: #B0B0C0;
-  --cm-outline: #6B6B80;
-  --cm-outline-variant: #404060;
-  --cm-map-background: #12121F;
-  --cm-glass-bg: rgba(26, 26, 46, 0.85);
-  --cm-glass-border: rgba(255, 255, 255, 0.12);
+@media not print {
+  html.dark-theme {
+    --cm-primary: #5B9BD5;
+    --cm-primary-light: #82B1E0;
+    --cm-primary-dark: #3A7ABF;
+    --cm-secondary: #4ECB8F;
+    --cm-secondary-light: #72D6A6;
+    --cm-tertiary: #FFCA40;
+    --cm-error: #FF6B7A;
+    --cm-surface: #1A1A2E;
+    --cm-surface-variant: #252540;
+    --cm-on-surface: #E8E8F0;
+    --cm-on-surface-variant: #B0B0C0;
+    --cm-outline: #6B6B80;
+    --cm-outline-variant: #404060;
+    --cm-map-background: #12121F;
+    --cm-glass-bg: rgba(26, 26, 46, 0.85);
+    --cm-glass-border: rgba(255, 255, 255, 0.12);
 
-  --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --cm-shadow-2: 0 3px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
-  --cm-shadow-3: 0 10px 20px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.3);
+    --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+    --cm-shadow-2: 0 3px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --cm-shadow-3: 0 10px 20px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.3);
+  }
 }
 
 // ============================================================
@@ -172,6 +181,8 @@ body {
   color: var(--cm-on-surface-variant);
 
   a {
+    display: inline-block;
+    line-height: 24px;
     color: var(--cm-primary);
   }
 }
@@ -262,6 +273,35 @@ body {
 }
 
 // ============================================================
+// Paper: the journey in words, over as many pages as it takes
+// ============================================================
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  button {
+    display: none !important;
+  }
+
+  // Folded stops are part of the journey
+  details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  summary::before {
+    display: none;
+  }
+
+  * {
+    print-color-adjust: exact;
+  }
+}
+
+// ============================================================
 // Keyboard focus and reduced motion
 // ============================================================
 :focus-visible:not(input) {
@@ -283,23 +323,25 @@ body {
 // ============================================================
 // Dark Mode Overrides
 // ============================================================
-html.dark-theme {
-  .leaflet-control-zoom a {
-    background-color: var(--cm-surface-variant) !important;
-    color: var(--cm-on-surface) !important;
+@media not print {
+  html.dark-theme {
+    .leaflet-control-zoom a {
+      background-color: var(--cm-surface-variant) !important;
+      color: var(--cm-on-surface) !important;
 
-    &:hover {
-      background-color: var(--cm-outline-variant) !important;
+      &:hover {
+        background-color: var(--cm-outline-variant) !important;
+      }
     }
-  }
 
-  .leaflet-popup-content-wrapper {
-    background: var(--cm-surface-variant) !important;
-    color: var(--cm-on-surface) !important;
-  }
+    .leaflet-popup-content-wrapper {
+      background: var(--cm-surface-variant) !important;
+      color: var(--cm-on-surface) !important;
+    }
 
-  // Darken map tiles
-  .leaflet-tile-pane {
-    filter: grayscale(0.85) brightness(0.6) contrast(1.1);
+    // Darken map tiles
+    .leaflet-tile-pane {
+      filter: grayscale(0.85) brightness(0.6) contrast(1.1);
+    }
   }
 }

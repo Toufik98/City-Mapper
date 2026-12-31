@@ -157,6 +157,14 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
       font-size: 14px;
     }
 
+    @media print {
+      .ride-header,
+      .stop-end,
+      .change {
+        break-inside: avoid;
+      }
+    }
+
     .change {
       display: flex;
       align-items: center;
