@@ -88,6 +88,28 @@
   line-height: 1.5;
 }
 
+.credits-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  // The targets are larger than the words, which stay in line with the text above
+  margin: 0 -8px -8px;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--cm-primary);
+
+    // Inside: the edge of the panel would cut it
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+}
+
 .settings-overlay {
   position: absolute;
   top: 0;
@@ -215,6 +237,7 @@
 
   .map-area,
   .panel-search,
+  .credits-links,
   .settings-overlay {
     display: none;
   }

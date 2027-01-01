@@ -122,6 +122,8 @@
   },
   "CREDITS": {
     "NETWORK": "Réseau antérieur à {{date}}. Durées théoriques, pas de temps réel.",
-    "DATA": "Données : RATP et Île-de-France Mobilités. Fond de carte : IGN."
+    "DATA": "Données : RATP et Île-de-France Mobilités. Fond de carte : IGN.",
+    "CASE_STUDY": "Étude de cas du projet",
+    "SOURCE": "Code source sur GitHub"
   }
 }
