@@ -64,6 +64,9 @@ import { selectLanguage } from '../../store/ui/ui.selectors';
       } @else if (exploration.isOpen()) {
         @defer (on immediate) {
           <app-exploration (closed)="closeExploration()" />
+        } @loading {
+          <!-- The words of the view itself while it waits for the engine: no change when its script comes -->
+          <p role="status">{{ 'EXPLORATION.LOADING' | translate }}</p>
         } @error {
           <div class="missing">
             <!-- The browser does not ask again for a script that failed: only a new page does. Its address keeps the journey -->
