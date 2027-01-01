@@ -21,7 +21,7 @@ RUN grep -rlE "localhost:[0-9]+" dist/frontend/browser; test $? -eq 1
 # =============================================================
 # Stage 2: Serve with nginx
 # =============================================================
-FROM nginx:1.25-alpine AS runtime
+FROM nginx:stable-alpine AS runtime
 
 # Remove default nginx page
 RUN rm -rf /usr/share/nginx/html/*
