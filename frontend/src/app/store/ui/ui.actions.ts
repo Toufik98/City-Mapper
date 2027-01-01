@@ -1,6 +1,6 @@
 import { createAction, props } from '@ngrx/store';
 
-// Language
+// Language: dispatched by LanguageService once the texts are loaded
 export const setLanguage = createAction(
   '[UI] Set Language',
   props<{ language: string }>()

@@ -12,6 +12,7 @@ public:
   METHOD_LIST_BEGIN
   ADD_METHOD_TO(RouteController::computeRoute, "/api/route", drogon::Post,
                 drogon::Options);
+  ADD_METHOD_TO(RouteController::explore, "/api/route/exploration", drogon::Get);
   METHOD_LIST_END
 
   /// @brief Computes the shortest route between two stations.
@@ -38,6 +39,11 @@ public:
   /// ```
   void
   computeRoute(const drogon::HttpRequestPtr &req,
+               std::function<void(const drogon::HttpResponsePtr &)> &&callback);
+
+  /// @brief Returns the platforms closed by Dijkstra, then by A*, in the real order.
+  /// @details GET /api/route/exploration?from_id=1629&to_id=1648
+  void explore(const drogon::HttpRequestPtr &req,
                std::function<void(const drogon::HttpResponsePtr &)> &&callback);
 };
 

@@ -9,8 +9,8 @@ $city-mapper-light-theme: mat.define-theme((color: (theme-type: light,
         primary: mat.$blue-palette,
         tertiary: mat.$yellow-palette,
       ),
-      typography: (brand-family: '"Inter", "Segoe UI", Roboto, sans-serif',
-        plain-family: '"Inter", "Segoe UI", Roboto, sans-serif',
+      typography: (brand-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
+        plain-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
       ),
       density: (scale: 0,
       ),
@@ -21,8 +21,8 @@ $city-mapper-dark-theme: mat.define-theme((color: (theme-type: dark,
         primary: mat.$blue-palette,
         tertiary: mat.$yellow-palette,
       ),
-      typography: (brand-family: '"Inter", "Segoe UI", Roboto, sans-serif',
-        plain-family: '"Inter", "Segoe UI", Roboto, sans-serif',
+      typography: (brand-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
+        plain-family: '"Inter Variable", "Segoe UI", Roboto, sans-serif',
       ),
       density: (scale: 0,
       ),
@@ -35,8 +35,10 @@ html {
 }
 
 // Dark theme override
-html.dark-theme {
-  @include mat.all-component-colors($city-mapper-dark-theme);
+@media not print {
+  html.dark-theme {
+    @include mat.all-component-colors($city-mapper-dark-theme);
+  }
 }
 
 // ============================================================
@@ -44,18 +46,30 @@ html.dark-theme {
 // ============================================================
 :root {
   --cm-primary: #003B8E;
+  // The platform the engine examines, on the map: 3:1 with the base map of each theme
+  --cm-examined: #003B8E;
   --cm-primary-light: #1565C0;
   --cm-primary-dark: #002A6B;
   --cm-secondary: #00A86B;
   --cm-secondary-light: #33B889;
   --cm-tertiary: #FFB800;
-  --cm-error: #E63946;
+  --cm-error: #D32F3D;
   --cm-surface: #FAFAFA;
   --cm-surface-variant: #F0F0F0;
   --cm-on-surface: #1D1D1D;
   --cm-on-surface-variant: #49454F;
   --cm-outline: #79747E;
   --cm-outline-variant: #CAC4D0;
+  --cm-map-background: #EEF0F2;
+
+  // Icon buttons a finger can hit (44 px)
+  --mat-icon-button-state-layer-size: 44px;
+  --mat-icon-button-container-shape: 22px;
+  --mat-button-text-container-height: 44px;
+  --mat-button-filled-container-height: 44px;
+  --mat-button-outlined-container-height: 44px;
+  --mat-button-toggle-height: 44px;
+  --mat-radio-state-layer-size: 44px;
 
   // Elevation shadows
   --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -103,24 +117,30 @@ html.dark-theme {
 // ============================================================
 // Dark Mode CSS Custom Properties
 // ============================================================
-html.dark-theme {
-  --cm-primary: #5B9BD5;
-  --cm-primary-light: #82B1E0;
-  --cm-primary-dark: #3A7ABF;
-  --cm-secondary: #4ECB8F;
-  --cm-secondary-light: #72D6A6;
-  --cm-tertiary: #FFCA40;
-  --cm-error: #FF6B7A;
-  --cm-surface: #1A1A2E;
-  --cm-surface-variant: #252540;
-  --cm-on-surface: #E8E8F0;
-  --cm-on-surface-variant: #B0B0C0;
-  --cm-outline: #6B6B80;
-  --cm-outline-variant: #404060;
+@media not print {
+  html.dark-theme {
+    --cm-primary: #5B9BD5;
+    --cm-examined: #002766;
+    --cm-primary-light: #82B1E0;
+    --cm-primary-dark: #3A7ABF;
+    --cm-secondary: #4ECB8F;
+    --cm-secondary-light: #72D6A6;
+    --cm-tertiary: #FFCA40;
+    --cm-error: #FF6B7A;
+    --cm-surface: #1A1A2E;
+    --cm-surface-variant: #252540;
+    --cm-on-surface: #E8E8F0;
+    --cm-on-surface-variant: #B0B0C0;
+    --cm-outline: #6B6B80;
+    --cm-outline-variant: #404060;
+    --cm-map-background: #12121F;
+    --cm-glass-bg: rgba(26, 26, 46, 0.85);
+    --cm-glass-border: rgba(255, 255, 255, 0.12);
 
-  --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --cm-shadow-2: 0 3px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
-  --cm-shadow-3: 0 10px 20px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.3);
+    --cm-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+    --cm-shadow-2: 0 3px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --cm-shadow-3: 0 10px 20px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.3);
+  }
 }
 
 // ============================================================
@@ -139,7 +159,7 @@ body {
   height: 100%;
   width: 100%;
   overflow: hidden;
-  font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Segoe UI', Roboto, sans-serif;
   background-color: var(--cm-surface);
   color: var(--cm-on-surface);
   -webkit-font-smoothing: antialiased;
@@ -156,6 +176,23 @@ body {
   height: 100%;
   z-index: var(--cm-z-map);
   font-family: inherit;
+  background: var(--cm-map-background);
+}
+
+.leaflet-control-attribution {
+  background: var(--cm-surface) !important;
+  color: var(--cm-on-surface-variant);
+
+  a {
+    display: inline-block;
+    line-height: 24px;
+    color: var(--cm-primary);
+  }
+}
+
+// Soften the base map so that the metro lines stand out.
+.leaflet-tile-pane {
+  filter: grayscale(0.85) brightness(1.08) contrast(0.85);
 }
 
 .leaflet-control-zoom {
@@ -163,12 +200,12 @@ body {
   box-shadow: var(--cm-shadow-2) !important;
 
   a {
-    background-color: white !important;
+    background-color: var(--cm-surface) !important;
     color: var(--cm-on-surface) !important;
     border: none !important;
-    width: 36px !important;
-    height: 36px !important;
-    line-height: 36px !important;
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
     font-size: 18px !important;
     border-radius: var(--cm-radius-sm) !important;
 
@@ -206,6 +243,12 @@ body {
   }
 }
 
+// A message to read, not a choice that is unavailable: Material would fade it to 38 %
+.mat-mdc-option.suggestion-message.mdc-list-item--disabled .mdc-list-item__primary-text {
+  opacity: 1;
+  color: var(--cm-on-surface-variant);
+}
+
 // ============================================================
 // Utility Classes
 // ============================================================
@@ -228,37 +271,86 @@ body {
 }
 
 // ============================================================
-// Responsive Breakpoints
+// Small screens: the page scrolls as a whole
 // ============================================================
-$breakpoint-mobile: 768px;
-$breakpoint-tablet: 1024px;
-$breakpoint-desktop: 1280px;
+@media (max-width: 768px) {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+// ============================================================
+// Paper: the journey in words, over as many pages as it takes
+// ============================================================
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  button {
+    display: none !important;
+  }
+
+  // Folded stops are part of the journey
+  details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  summary::before {
+    display: none;
+  }
+
+  * {
+    print-color-adjust: exact;
+  }
+}
+
+// ============================================================
+// Keyboard focus and reduced motion
+// ============================================================
+:focus-visible:not(input) {
+  outline: 3px solid var(--cm-primary-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    // Not a tiny duration: inherited colours would then change one level of the page per frame
+    transition: none !important;
+  }
+}
 
 // ============================================================
 // Dark Mode Overrides
 // ============================================================
-html.dark-theme {
-  .leaflet-control-zoom a {
-    background-color: var(--cm-surface-variant) !important;
-    color: var(--cm-on-surface) !important;
+@media not print {
+  html.dark-theme {
+    .leaflet-control-zoom a {
+      background-color: var(--cm-surface-variant) !important;
+      color: var(--cm-on-surface) !important;
 
-    &:hover {
-      background-color: var(--cm-outline-variant) !important;
+      &:hover {
+        background-color: var(--cm-outline-variant) !important;
+      }
     }
-  }
 
-  .leaflet-popup-content-wrapper {
-    background: var(--cm-surface-variant) !important;
-    color: var(--cm-on-surface) !important;
-  }
+    .leaflet-popup-content-wrapper {
+      background: var(--cm-surface-variant) !important;
+      color: var(--cm-on-surface) !important;
+    }
 
-  .cm-legend-control {
-    background: var(--cm-surface-variant) !important;
-    color: var(--cm-on-surface) !important;
-  }
-
-  // Darken map tiles
-  .leaflet-tile-pane {
-    filter: brightness(0.7) contrast(1.1) saturate(0.8);
+    // Darken map tiles
+    .leaflet-tile-pane {
+      filter: grayscale(0.85) brightness(0.6) contrast(1.1);
+    }
   }
 }

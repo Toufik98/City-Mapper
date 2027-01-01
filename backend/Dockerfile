@@ -59,8 +59,10 @@ WORKDIR /app
 # Copy binary
 COPY --from=builder /build/build/city_mapper_server .
 
-# Create data and logs directories (data will be volume-mounted on server)
-RUN mkdir -p /app/data /app/logs && chown -R citymap:citymap /app
+# Network data and station coordinates
+COPY data/ ./data/
+
+RUN mkdir -p /app/logs && chown -R citymap:citymap /app
 
 USER citymap
 

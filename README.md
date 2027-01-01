@@ -1,14 +1,14 @@
 # City-Mapper 🗺️
 
-**Production-grade Paris Metro route planner** — models the RATP transit network as a weighted directed graph and computes optimal paths using Dijkstra's algorithm and A*.
+**Paris Metro route planner** — models the RATP transit network as a weighted directed graph and computes optimal paths using Dijkstra's algorithm and A*.
 
 ## Architecture
 
 | Layer | Technology | Description |
 |-------|-----------|-------------|
-| **Frontend** | Angular 19 + Material 3 + Leaflet | Interactive map with route visualization |
+| **Frontend** | Angular 21 + Material 3 + Leaflet | Interactive map with route visualization |
 | **Backend** | C++20 + Drogon | REST API with optimized pathfinding engine |
-| **Data** | RATP CSV/GTFS | 760 stations, 2428 connections |
+| **Data** | RATP CSV/GTFS | 302 stations (759 platforms, one per line and direction), 2,427 links. Theoretical travel times, no timetable |
 | **Infra** | Docker + Traefik | Containerized deployment with reverse proxy |
 
 ## Prerequisites
@@ -18,8 +18,9 @@
 | C++20 compiler | GCC 13+ / Clang 16+ / Apple Clang 15+ | |
 | CMake | ≥ 3.20 | |
 | Conan | ≥ 2.0 | `pip install conan` |
-| Node.js | ≥ 18 | For the Angular frontend |
-| Angular CLI | ≥ 19 | `npm install -g @angular/cli` |
+| Node.js | 20.19+, 22.12+ or 24+ | Required by Angular 21 |
+| Python | 3 | Runs the HTTP contract test |
+| Angular CLI | 21 | `npm install -g @angular/cli` |
 | Docker *(optional)* | ≥ 24 | Only for containerized deployment |
 
 ## Quick Start
@@ -99,10 +100,11 @@ DATA_PATH=/custom/data GTFS_PATH=/custom/gtfs ./city_mapper_server
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/health` | Service health + graph stats |
-| `GET` | `/api/stations` | List all stations |
-| `GET` | `/api/stations/{id}` | Get station by ID |
+| `GET` | `/api/stations` | List all platforms |
+| `GET` | `/api/stations/{id}` | Get a station from any of its platforms |
 | `GET` | `/api/stations/search?q=chatelet` | Search stations by name |
 | `POST` | `/api/route` | Compute shortest route |
+| `GET` | `/api/route/exploration?from_id=1629&to_id=1648` | Platforms explored by Dijkstra, then by A* |
 
 ### Example: Compute Route
 
@@ -117,9 +119,14 @@ curl -X POST http://localhost:8080/api/route \
 | Algorithm | Complexity | Use Case |
 |-----------|-----------|----------|
 | **Dijkstra** | O((V+E) log V) | Guaranteed shortest path |
-| **A*** | O((V+E) log V) | Faster via Haversine heuristic |
+| **A*** | O((V+E) log V) | Same route, 19% fewer platforms explored (median over every pair of stations) |
 
 Both use `std::priority_queue` (min-heap).
+
+## Limits
+
+- Travel times are theoretical: no timetable, no waiting time, no live traffic.
+- Four line 4 rides last 30 s in the source file, while the same trips are also listed at 93 to 109 s. The short value is probably wrong but is kept as is: 2.8% of the pairs of stations may be shown as too fast, by 199 s at most. See [Algorithm Details](docs/ALGORITHMS.md).
 
 ## Project Structure
 
@@ -140,7 +147,7 @@ City-Mapper/
 │   │   │   └── middleware/     # CORS filter
 │   │   └── config/             # Environment-based configuration
 │   └── tests/                  # Google Test unit tests
-├── frontend/                   # Angular 19 + Material 3 + Leaflet
+├── frontend/                   # Angular 21 + Material 3 + Leaflet
 ├── data/                       # RATP data files
 │   ├── csv/                    # s.csv (stations), c.csv (connections)
 │   └── IDFM-gtfs/             # GTFS stops for geo-coordinates
@@ -154,6 +161,8 @@ City-Mapper/
 cd backend/build
 ctest --output-on-failure
 ```
+
+`ApiContract` starts the real server and checks its HTTP answers. `ALL_PAIRS=1` compares A* with Dijkstra on every pair of stations instead of one departure in ten.
 
 ## Documentation
 

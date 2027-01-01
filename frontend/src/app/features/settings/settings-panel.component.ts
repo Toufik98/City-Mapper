@@ -1,5 +1,6 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, output } from '@angular/core';
 import { Store } from '@ngrx/store';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
@@ -9,13 +10,14 @@ import { TranslateModule } from '@ngx-translate/core';
 import { LanguageSelectorComponent } from './language-selector.component';
 import { AccessibilityToggleComponent } from './accessibility-toggle.component';
 import { Algorithm } from '../../core/models/route.model';
-import { setAlgorithm } from '../../store/route/route.actions';
+import { TripService } from '../../core/services/trip.service';
 import { selectAlgorithm } from '../../store/route/route.selectors';
 
 @Component({
   selector: 'app-settings-panel',
   standalone: true,
   imports: [
+    MatButtonModule,
     MatCardModule,
     MatIconModule,
     MatDividerModule,
@@ -29,10 +31,13 @@ import { selectAlgorithm } from '../../store/route/route.selectors';
   template: `
     <mat-card appearance="outlined" class="settings-card">
       <mat-card-header>
-        <mat-card-title class="settings-title">
+        <h2 mat-card-title class="settings-title">
           <mat-icon>settings</mat-icon>
           {{ 'SETTINGS.TITLE' | translate }}
-        </mat-card-title>
+        </h2>
+        <button mat-icon-button class="settings-close" (click)="closed.emit()" [attr.aria-label]="'SETTINGS.CLOSE' | translate">
+          <mat-icon>close</mat-icon>
+        </button>
       </mat-card-header>
 
       <mat-card-content class="settings-content">
@@ -41,17 +46,18 @@ import { selectAlgorithm } from '../../store/route/route.selectors';
         <mat-divider />
 
         <div class="section">
-          <label class="section-label">{{ 'SETTINGS.ACCESSIBILITY' | translate }}</label>
+          <h3 class="section-label">{{ 'SETTINGS.ACCESSIBILITY' | translate }}</h3>
           <app-accessibility-toggle />
         </div>
 
         <mat-divider />
 
         <div class="section">
-          <label class="section-label">{{ 'SETTINGS.ALGORITHM.TITLE' | translate }}</label>
+          <h3 class="section-label" id="algorithm-title">{{ 'SETTINGS.ALGORITHM.TITLE' | translate }}</h3>
           <mat-radio-group
+            aria-labelledby="algorithm-title"
             [ngModel]="currentAlgorithm()"
-            (ngModelChange)="onAlgorithmChange($event)"
+            (ngModelChange)="trip.setAlgorithm($event)"
             class="algorithm-group">
             <mat-radio-button [value]="Algorithm.DIJKSTRA">
               {{ 'SETTINGS.ALGORITHM.DIJKSTRA' | translate }}
@@ -68,9 +74,7 @@ import { selectAlgorithm } from '../../store/route/route.selectors';
     .settings-card {
       border-radius: var(--cm-panel-radius);
       box-shadow: var(--cm-glass-shadow);
-      background: var(--cm-glass-bg);
-      backdrop-filter: var(--cm-glass-blur);
-      -webkit-backdrop-filter: var(--cm-glass-blur);
+      background: var(--cm-surface);
       border: 1px solid var(--cm-glass-border);
     }
 
@@ -88,6 +92,10 @@ import { selectAlgorithm } from '../../store/route/route.selectors';
         color: var(--cm-primary);
         -webkit-text-fill-color: var(--cm-primary);
       }
+    }
+
+    .settings-close {
+      margin: -12px -12px 0 auto;
     }
 
     .settings-content {
@@ -120,11 +128,9 @@ import { selectAlgorithm } from '../../store/route/route.selectors';
 })
 export class SettingsPanelComponent {
   private readonly store = inject(Store);
+  readonly trip = inject(TripService);
+  readonly closed = output<void>();
 
   readonly Algorithm = Algorithm;
   readonly currentAlgorithm = this.store.selectSignal(selectAlgorithm);
-
-  onAlgorithmChange(algorithm: Algorithm): void {
-    this.store.dispatch(setAlgorithm({ algorithm }));
-  }
 }

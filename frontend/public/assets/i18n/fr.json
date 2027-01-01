@@ -1,83 +1,127 @@
 {
+  "LINE": "Ligne {{line}}",
   "APP": {
-    "TITLE": "City Mapper — Métro Paris",
-    "SUBTITLE": "Trouvez l'itinéraire le plus rapide"
+    "NAME": "City Mapper",
+    "SCOPE": "Métro Paris",
+    "SUBTITLE": "D'une station à une autre",
+    "TOGGLE_PANEL": "Afficher ou masquer la recherche"
   },
   "SEARCH": {
     "DEPARTURE": "Station de départ",
     "ARRIVAL": "Station d'arrivée",
-    "DEPARTURE_PLACEHOLDER": "Rechercher une station de départ...",
-    "ARRIVAL_PLACEHOLDER": "Rechercher une station d'arrivée...",
-    "FIND_ROUTE": "Rechercher",
-    "COMPUTING": "Calcul de l'itinéraire...",
+    "PLACEHOLDER": "Nom de la station",
+    "FIND_ROUTE": "Trouver un trajet",
+    "COMPUTING": "Calcul du trajet…",
     "SWAP": "Inverser départ et arrivée",
     "VOICE_INPUT": "Recherche vocale",
-    "VOICE_LISTENING": "Écoute en cours...",
-    "VOICE_NOT_SUPPORTED": "La recherche vocale n'est pas supportée par votre navigateur",
-    "CLEAR": "Effacer",
+    "VOICE_LISTENING": "Écoute en cours…",
+    "CLEAR_FIELD": "Effacer : {{field}}",
+    "SEARCHING": "Recherche…",
     "NO_RESULTS": "Aucune station trouvée",
+    "MORE": "D'autres stations correspondent. Précisez le nom.",
+    "FAILED": "Recherche indisponible. Réessayez dans un instant.",
+    "PICK_ONE": "Choisissez une station dans la liste.",
     "MIN_CHARS": "Tapez au moins 2 caractères",
     "RECENT": "Recherches récentes",
     "CLEAR_HISTORY": "Effacer l'historique"
   },
   "ROUTE": {
-    "TITLE": "Détails de l'itinéraire",
-    "TOTAL_DURATION": "Durée totale",
-    "TRANSFERS": "correspondance(s)",
-    "STATIONS": "station(s)",
-    "ALGORITHM": "Algorithme",
-    "COMPUTATION_TIME": "Calculé en",
-    "MS": "ms",
-    "NO_ROUTE": "Aucun itinéraire trouvé entre ces stations",
-    "SEGMENT": {
-      "RIDE": "Ligne {{line}} : {{from}} → {{to}}",
-      "TRANSFER": "Correspondance vers la ligne {{line}}",
-      "WALK": "Marcher jusqu'à {{station}}",
-      "DURATION": "{{minutes}} min {{seconds}} s"
-    },
-    "SUMMARY": {
-      "FASTEST": "Le plus rapide",
-      "FEWEST_TRANSFERS": "Le moins de correspondances"
-    }
+    "TITLE": "Votre trajet",
+    "CLOSE": "Fermer le trajet",
+    "FOUND": "Trajet trouvé de {{from}} à {{to}}, durée théorique : {{duration}}.",
+    "THEORETICAL": "en théorie, hors attente",
+    "ON_FOOT": "Entièrement à pied",
+    "DIRECT": "Sans correspondance",
+    "ONE_CHANGE": "1 correspondance",
+    "CHANGES": "{{count}} correspondances",
+    "DIRECTION": "Direction {{stations}}",
+    "BOARD": "Montée",
+    "GET_OFF": "Descente",
+    "STOP": "1 arrêt",
+    "STOPS": "{{count}} arrêts",
+    "CHANGE": "Correspondance à {{station}}",
+    "NOTE": "Durée calculée avec des temps de parcours fixes. Elle ne compte ni l'attente sur le quai, ni les horaires, ni les incidents, ni le temps de changer de sens.",
+    "ALGORITHM": "Algorithme : {{name}}",
+    "COMPUTATION_TIME": "calculé en {{time}} ms",
+    "ONE_REVERSAL": "1 changement de sens",
+    "REVERSALS": "{{count}} changements de sens",
+    "REVERSAL": "Changer de sens à {{station}}",
+    "MAY_STAY_ON_BOARD": "Les données ne disent pas s'il faut changer de train.",
+    "WALK": "À pied jusqu'à {{station}}"
+  },
+  "EXPLORATION": {
+    "OPEN": "Voir le moteur chercher",
+    "TITLE": "Comment le moteur a cherché",
+    "MISSING": "Cette vue n'a pas pu être chargée. Rechargez la page pour réessayer : votre trajet sera conservé.",
+    "LOADING": "Le moteur refait la recherche…",
+    "FEWER": "Pour ce trajet, Dijkstra a exploré {{dijkstra}} quais et A* {{aStar}}, soit {{fewer}} de moins.",
+    "SAME": "Pour ce trajet, Dijkstra et A* ont exploré autant de quais : {{aStar}}.",
+    "BOTH": "Les deux trouvent un trajet de {{duration}}. Le réseau compte {{network}} quais.",
+    "PLATFORM": "{{station}}, ligne {{line}}",
+    "PLATFORMS": "{{count}} quais",
+    "STEP": "Quai {{step}} sur {{total}}",
+    "START": "Station de départ",
+    "REACHED": "À {{duration}} du départ, atteint depuis {{station}}, ligne {{line}}",
+    "REACHED_ON_FOOT": "À {{duration}} du départ, à pied depuis {{station}}, ligne {{line}}",
+    "REACHED_BY_CHANGE": "À {{duration}} du départ, par correspondance, depuis la ligne {{line}}",
+    "REACHED_BY_REVERSAL": "À {{duration}} du départ, en changeant de sens à {{station}}",
+    "SAME_SPOT": "station déjà marquée",
+    "LEGEND_REACHED": "Station atteinte",
+    "LEGEND_EXAMINED": "Quai examiné",
+    "SLIDER": "Avancement de la recherche",
+    "PREVIOUS": "Quai précédent",
+    "NEXT": "Quai suivant",
+    "PLAY": "Lecture",
+    "PAUSE": "Pause",
+    "NOTE": "Dijkstra explore les quais par temps de trajet croissant depuis le départ. A* y ajoute une estimation du temps restant, tirée de la distance à vol d'oiseau. Le trajet en couleur est le résultat, affiché d'avance. Une station a un quai par ligne et par sens, elle peut donc revenir plusieurs fois. L'ordre est celui du moteur ; le rythme de l'animation ne dit rien de sa vitesse.",
+    "BACK": "Revenir au trajet"
   },
   "MAP": {
+    "LABEL": "Carte du métro. La recherche et le détail du trajet donnent les mêmes informations en texte.",
     "LEGEND": "Lignes de métro",
     "ZOOM_IN": "Zoomer",
     "ZOOM_OUT": "Dézoomer",
-    "CENTER": "Centrer sur Paris"
+    "DEPARTURE": "Départ",
+    "ARRIVAL": "Arrivée"
   },
   "SETTINGS": {
     "TITLE": "Paramètres",
+    "CLOSE": "Fermer les paramètres",
     "LANGUAGE": "Langue",
+    "LANGUAGE_LOADING": "Chargement…",
     "ACCESSIBILITY": "Accessibilité",
     "COLORBLIND_MODE": "Mode daltonien",
-    "COLORBLIND_DESCRIPTION": "Utilise des couleurs à fort contraste et des motifs de lignes",
+    "COLORBLIND_DESCRIPTION": "Couleurs plus contrastées, motifs et numéros de ligne sur la carte",
     "DARK_MODE": "Mode sombre",
-    "DARK_MODE_DESCRIPTION": "Basculer vers le thème sombre",
     "ALGORITHM": {
       "TITLE": "Algorithme",
       "DIJKSTRA": "Dijkstra",
-      "A_STAR": "A* (recommandé)",
-      "CONTRACTION_HIERARCHIES": "Contraction Hierarchies",
-      "PARETO": "Multi-critères (Pareto)"
+      "A_STAR": "A* (par défaut)"
     }
   },
   "ERRORS": {
-    "NETWORK": "Erreur réseau. Vérifiez votre connexion.",
-    "SERVER": "Erreur serveur. Veuillez réessayer plus tard.",
-    "NOT_FOUND": "Station introuvable.",
-    "UNKNOWN": "Une erreur inattendue s'est produite.",
-    "PAGE_NOT_FOUND": "Cette station n'existe pas",
-    "PAGE_NOT_FOUND_HINT": "La page que vous cherchez semble avoir chang\u00e9 de ligne.",
-    "BACK_TO_MAP": "Retour \u00e0 la carte"
+    "NETWORK": "Impossible de joindre le service. Vérifiez votre connexion.",
+    "SERVER": "Le service ne répond pas correctement. Réessayez dans un instant.",
+    "LANGUAGE": "La version anglaise n'a pas pu être chargée.",
+    "MAP": "La carte n'a pas pu être chargée.",
+    "RELOAD": "Recharger la page",
+    "NO_ROUTE": "Aucun trajet ne relie ces deux stations.",
+    "SAME_STATION": "Le départ et l'arrivée sont la même station. Changez l'une des deux.",
+    "UNKNOWN_DEPARTURE": "La station de départ de ce lien n'existe pas dans le réseau. Choisissez-en une autre.",
+    "UNKNOWN_ARRIVAL": "La station d'arrivée de ce lien n'existe pas dans le réseau. Choisissez-en une autre.",
+    "UNKNOWN_BOTH": "Les stations de ce lien n'existent pas dans le réseau. Choisissez un départ et une arrivée.",
+    "RETRY": "Réessayer",
+    "PAGE_NOT_FOUND": "Cette page n'existe pas",
+    "PAGE_NOT_FOUND_HINT": "La page que vous cherchez semble avoir changé de ligne.",
+    "BACK_TO_MAP": "Retour à la carte"
   },
   "SHARE": {
-    "SHARE_ROUTE": "Partager l'itin\u00e9raire",
-    "COPIED": "Lien de l'itin\u00e9raire copi\u00e9 !"
+    "SHARE_ROUTE": "Partager le trajet",
+    "COPIED": "Lien du trajet copié",
+    "COPY_FAILED": "Copie impossible. Voici le lien : {{url}}"
   },
-  "DURATION": {
-    "HOURS": "h",
-    "MINUTES": "min",
-    "SECONDS": "s"
+  "CREDITS": {
+    "NETWORK": "Réseau antérieur à {{date}}. Durées théoriques, pas de temps réel.",
+    "DATA": "Données : RATP et Île-de-France Mobilités. Fond de carte : IGN."
   }
 }

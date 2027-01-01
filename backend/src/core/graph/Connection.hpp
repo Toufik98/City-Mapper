@@ -12,7 +12,8 @@ namespace city_mapper {
 enum class ConnectionType : uint8_t {
     RIDE,      ///< Normal metro ride between consecutive stations on the same line
     TRANSFER,  ///< Transfer between lines at the same physical station (walking inside)
-    WALK       ///< Walking connection between nearby but distinct stations
+    WALK,      ///< Walking connection between nearby but distinct stations
+    REVERSAL   ///< From one direction of a line to the other, at the same station
 };
 
 /// @brief Converts ConnectionType enum to its string representation.
@@ -23,6 +24,7 @@ constexpr const char* connection_type_to_string(ConnectionType type) noexcept {
         case ConnectionType::RIDE:     return "RIDE";
         case ConnectionType::TRANSFER: return "TRANSFER";
         case ConnectionType::WALK:     return "WALK";
+        case ConnectionType::REVERSAL: return "REVERSAL";
     }
     return "UNKNOWN";
 }

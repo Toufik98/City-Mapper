@@ -3,9 +3,14 @@
 
 #include "RouteController.hpp"
 
+#include <charconv>
 #include <chrono>
 #include <json/json.h>
 #include <memory>
+#include <optional>
+#include <string>
+#include <unordered_set>
+#include <vector>
 
 #include "../../core/algorithms/AStar.hpp"
 #include "../../core/algorithms/Dijkstra.hpp"
@@ -36,6 +41,7 @@ static Json::Value route_result_to_json(const RouteResult& result,
     json["total_duration_display"] = format_duration(result.total_duration_seconds);
     json["total_duration_compact"] = format_duration_compact(result.total_duration_seconds);
     json["total_transfers"] = result.total_transfers;
+    json["total_reversals"] = result.total_reversals;
     json["total_stations"] = result.total_stations;
     json["computation_time_ms"] = computation_ms;
 
@@ -57,8 +63,16 @@ static Json::Value route_result_to_json(const RouteResult& result,
         seg["duration_seconds"] = static_cast<Json::UInt64>(segment.duration_seconds);
         seg["duration_display"] = format_duration(segment.duration_seconds);
         seg["type"] = connection_type_to_string(segment.type);
-        seg["line_id"] = segment.line_id;
-        seg["line_name"] = segment.line_name;
+        if (segment.type != ConnectionType::WALK) {
+            seg["line_id"] = segment.line_id;
+            seg["line_name"] = segment.line_name;
+        }
+        if (segment.type == ConnectionType::RIDE) {
+            seg["direction"] = Json::Value(Json::arrayValue);
+            for (const auto& terminus : segment.direction) {
+                seg["direction"].append(terminus);
+            }
+        }
 
         segments_json.append(seg);
     }
@@ -125,6 +139,10 @@ void RouteController::computeRoute(
     if (json_body->isMember("algorithm")) {
         algorithm = (*json_body)["algorithm"].asString();
     }
+    // Unknown names run A*: they must also share its cache entry.
+    if (algorithm != "dijkstra") {
+        algorithm = "a_star";
+    }
 
     // Validate station IDs
     if (!g_graph->has_station(from_id)) {
@@ -147,9 +165,13 @@ void RouteController::computeRoute(
         return;
     }
 
+    // An ID designates its whole station: the traveller picks the right platform on site.
+    const auto starts = g_graph->platforms_of(from_id);
+    const auto ends = g_graph->platforms_of(to_id);
+
     // Check cache first
     if (g_route_cache) {
-        auto cached = g_route_cache->get(from_id, to_id, algorithm);
+        auto cached = g_route_cache->get(starts.front(), ends.front(), algorithm);
         if (cached.has_value()) {
             auto json = route_result_to_json(cached.value(), 0.0);
             json["cached"] = true;
@@ -163,7 +185,7 @@ void RouteController::computeRoute(
     auto pathfinder = create_pathfinder(algorithm);
 
     auto start_time = std::chrono::high_resolution_clock::now();
-    auto result = pathfinder->compute(*g_graph, from_id, to_id);
+    auto result = pathfinder->compute(*g_graph, starts, ends);
     auto end_time = std::chrono::high_resolution_clock::now();
 
     double computation_ms = std::chrono::duration<double, std::milli>(
@@ -171,7 +193,7 @@ void RouteController::computeRoute(
 
     // Cache the result
     if (g_route_cache && result.found) {
-        g_route_cache->put(from_id, to_id, algorithm, result);
+        g_route_cache->put(starts.front(), ends.front(), algorithm, result);
     }
 
     auto json = route_result_to_json(result, computation_ms);
@@ -181,6 +203,88 @@ void RouteController::computeRoute(
     if (!result.found) {
         resp->setStatusCode(drogon::k404NotFound);
     }
+    callback(resp);
+}
+
+/// @brief Reads a query parameter made of digits only.
+static std::optional<uint64_t> parse_id(const std::string& text) {
+    uint64_t id = 0;
+    const char* end = text.data() + text.size();
+    const auto [stop, error] = std::from_chars(text.data(), end, id);
+    if (text.empty() || error != std::errc{} || stop != end) {
+        return std::nullopt;
+    }
+    return id;
+}
+
+static drogon::HttpResponsePtr error_response(drogon::HttpStatusCode status,
+                                              const std::string& message) {
+    Json::Value error;
+    error["error"] = message;
+    auto resp = drogon::HttpResponse::newHttpJsonResponse(error);
+    resp->setStatusCode(status);
+    return resp;
+}
+
+void RouteController::explore(
+    const drogon::HttpRequestPtr& req,
+    std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
+
+    if (!g_graph) {
+        callback(error_response(drogon::k503ServiceUnavailable, "Graph not loaded"));
+        return;
+    }
+    const auto from_id = parse_id(req->getParameter("from_id"));
+    const auto to_id = parse_id(req->getParameter("to_id"));
+    if (!from_id || !to_id) {
+        callback(error_response(drogon::k400BadRequest,
+                                "from_id and to_id are required and must be station IDs"));
+        return;
+    }
+    const auto starts = g_graph->platforms_of(*from_id);
+    const auto ends = g_graph->platforms_of(*to_id);
+    if (starts.empty() || ends.empty()) {
+        callback(error_response(drogon::k404NotFound, starts.empty() ? "Departure station not found"
+                                                                     : "Arrival station not found"));
+        return;
+    }
+
+    Json::Value json;
+    json["runs"] = Json::Value(Json::arrayValue);
+    for (const std::string algorithm : {"dijkstra", "a_star"}) {
+        std::vector<Visit> visits;
+        const auto result = create_pathfinder(algorithm)->compute(*g_graph, starts, ends, &visits);
+        json["found"] = result.found;
+        json["total_duration_seconds"] = static_cast<Json::UInt64>(result.total_duration_seconds);
+
+        std::unordered_set<std::string> stations;
+        Json::Value visited(Json::arrayValue);
+        for (const auto& visit : visits) {
+            stations.insert(g_graph->get_station(visit.id)->name);
+            Json::Value entry(Json::arrayValue);
+            entry.append(static_cast<Json::UInt64>(visit.id));
+            entry.append(static_cast<Json::UInt64>(visit.parent));
+            entry.append(static_cast<Json::UInt64>(visit.cost_seconds));
+            visited.append(std::move(entry));
+        }
+        Json::Value run;
+        run["algorithm"] = result.algorithm;
+        run["platforms_explored"] = static_cast<Json::UInt64>(visits.size());
+        run["stations_explored"] = static_cast<Json::UInt64>(stations.size());
+        run["visited"] = std::move(visited);
+        json["runs"].append(std::move(run));
+    }
+
+    std::unordered_set<std::string> names;
+    for (const auto& [id, station] : g_graph->get_stations()) {
+        names.insert(station.name);
+    }
+    json["network"]["platforms"] = static_cast<Json::UInt64>(g_graph->station_count());
+    json["network"]["stations"] = static_cast<Json::UInt64>(names.size());
+
+    // The answer only depends on the network files, which change with a deployment.
+    auto resp = drogon::HttpResponse::newHttpJsonResponse(json);
+    resp->addHeader("Cache-Control", "public, max-age=3600");
     callback(resp);
 }
 

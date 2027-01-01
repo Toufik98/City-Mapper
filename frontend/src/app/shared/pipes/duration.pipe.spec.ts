@@ -50,6 +50,18 @@ describe('DurationPipe', () => {
   });
 
   describe('compact format', () => {
+    it('should round to the nearest minute', () => {
+      expect(pipe.transform(778, 'compact')).toBe('13 min');
+    });
+
+    it('should never show a real duration as 0 min', () => {
+      expect(pipe.transform(20, 'compact')).toBe('1 min');
+    });
+
+    it('should carry rounded minutes into the hour', () => {
+      expect(pipe.transform(3590, 'compact')).toBe('1h00');
+    });
+
     it('should format minutes compactly', () => {
       expect(pipe.transform(300, 'compact')).toBe('5 min');
     });

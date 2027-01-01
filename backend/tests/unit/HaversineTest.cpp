@@ -45,10 +45,10 @@ TEST(HaversineTest, EstimateTravelTimeZeroDistance) {
 }
 
 TEST(HaversineTest, EstimateTravelTimeRealisticSpeed) {
-    // 1000 meters at 40 km/h (11.11 m/s) ≈ 90 seconds
+    // 1000 meters at 80 km/h (22.22 m/s) ≈ 45 seconds
     uint64_t t = estimate_travel_time_seconds(1000.0);
-    EXPECT_GT(t, 80u);
-    EXPECT_LT(t, 100u);
+    EXPECT_GT(t, 40u);
+    EXPECT_LT(t, 50u);
 }
 
 // ──────────────────────────────────────────────
@@ -92,9 +92,13 @@ TEST(StringUtilsTest, IEqualsBasic) {
 }
 
 TEST(StringUtilsTest, IContains) {
-    EXPECT_TRUE(icontains("Châtelet-Les Halles", "chatelet"));
+    EXPECT_TRUE(icontains("Châtelet-Les Halles", "LES HALLES"));
     EXPECT_TRUE(icontains("Gare de Lyon", "GARE"));
     EXPECT_FALSE(icontains("Gare de Lyon", "Bercy"));
+}
+
+TEST(StringUtilsTest, SearchNormalizationStripsAccents) {
+    EXPECT_TRUE(icontains(normalize_for_search("Châtelet-Les Halles"), "chatelet"));
 }
 
 TEST(StringUtilsTest, TrimWhitespace) {

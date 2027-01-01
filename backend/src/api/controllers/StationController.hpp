@@ -29,7 +29,7 @@ public:
   void getAll(const drogon::HttpRequestPtr &req,
               std::function<void(const drogon::HttpResponsePtr &)> &&callback);
 
-  /// @brief Returns a single station by ID.
+  /// @brief Returns a station from the ID of any of its platforms.
   /// @details GET /api/stations/{id}
   void getById(const drogon::HttpRequestPtr &req,
                std::function<void(const drogon::HttpResponsePtr &)> &&callback,

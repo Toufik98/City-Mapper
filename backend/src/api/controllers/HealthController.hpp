@@ -21,8 +21,8 @@ public:
     ///   "service": "city-mapper-api",
     ///   "version": "1.0.0",
     ///   "graph": {
-    ///     "stations": 760,
-    ///     "connections": 2428
+    ///     "stations": 759,
+    ///     "connections": 2423
     ///   },
     ///   "cache": {
     ///     "size": 42,

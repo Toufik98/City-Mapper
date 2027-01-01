@@ -1,81 +1,66 @@
 import * as L from 'leaflet';
-import { StationConnection } from '../../../core/models/connection.model';
 import { AccessibilityService } from '../../../core/services/accessibility.service';
+import { Station } from '../../../core/models/station.model';
+import { Track } from '../../../store/station/station.selectors';
+import { lineNumberMarker } from './line-number';
 
 /**
- * Leaflet layer that renders metro line polylines connecting stations.
- * Draws actual graph edges representing tracks.
+ * Leaflet layer that draws the network itself, from the track links of the engine.
  */
 export class LineLayer {
-  private readonly layerGroup = L.layerGroup();
-  private readonly linePolylines = new Map<string, L.Polyline>();
+  private readonly layerGroup = L.featureGroup();
 
   constructor(private readonly accessibility: AccessibilityService) {}
 
   /**
-   * Render polylines for all metro lines based on backend connections.
+   * @param faded - Whether to step back behind a displayed route.
    */
-  setConnections(connections: StationConnection[]): void {
-    this.clear();
+  setTracks(tracks: readonly Track[], faded: boolean): void {
+    this.layerGroup.clearLayers();
 
-    // Group connections by line as multi-polylines
-    const lineGroups = new Map<string, L.LatLngExpression[][]>();
-    for (const conn of connections) {
-      if (conn.fromLat && conn.fromLon && conn.toLat && conn.toLon) {
-        const existing = lineGroups.get(conn.lineId) ?? [];
-        existing.push([
-          [conn.fromLat, conn.fromLon],
-          [conn.toLat, conn.toLon]
-        ]);
-        lineGroups.set(conn.lineId, existing);
-      }
+    const byLine = new Map<string, Track[]>();
+    for (const track of tracks.filter(isPlaced)) {
+      byLine.set(track.lineId, [...(byLine.get(track.lineId) ?? []), track]);
     }
 
-    // Draw a multipolyline per line avoiding spiderwebs
-    for (const [lineId, segments] of lineGroups) {
-      if (segments.length === 0) continue;
-
-      const color = this.accessibility.getLineColor(lineId);
-      const dashArray = this.accessibility.getDashPattern(lineId);
-
-      const polyline = L.polyline(segments, {
-        color,
+    for (const [lineId, links] of byLine) {
+      L.polyline(links.map(({ from, to }) => [toLatLng(from), toLatLng(to)]), {
+        color: this.accessibility.getLineColor(lineId),
+        dashArray: this.accessibility.getDashPattern(lineId) || undefined,
+        lineCap: 'butt',
         weight: 3,
-        opacity: 0.7,
-        dashArray: dashArray || undefined,
-        lineCap: 'round',
-        lineJoin: 'round',
-      });
+        opacity: faded ? 0.25 : 0.8,
+        interactive: false,
+      }).addTo(this.layerGroup);
 
-      polyline.addTo(this.layerGroup);
-      this.linePolylines.set(lineId, polyline);
+      if (this.accessibility.isAccessibilityMode && !faded) {
+        for (const end of findEnds(links)) {
+          lineNumberMarker(toLatLng(end), lineId, this.accessibility).addTo(this.layerGroup);
+        }
+      }
     }
   }
 
-  /**
-   * Toggle visibility of a specific metro line.
-   */
-  toggleLine(lineId: string, visible: boolean): void {
-    const polyline = this.linePolylines.get(lineId);
-    if (polyline) {
-      if (visible) {
-        this.layerGroup.addLayer(polyline);
-      } else {
-        this.layerGroup.removeLayer(polyline);
-      }
-    }
+  getBounds(): L.LatLngBounds | null {
+    const bounds = this.layerGroup.getBounds();
+    return bounds.isValid() ? bounds : null;
   }
 
   addTo(map: L.Map): void {
     this.layerGroup.addTo(map);
   }
+}
 
-  remove(): void {
-    this.layerGroup.remove();
-  }
+/** The stations of a line that a single stretch of track leads to. */
+function findEnds(links: readonly Track[]): Station[] {
+  const stations = links.flatMap(({ from, to }) => [from, to]);
+  return stations.filter((station) => stations.indexOf(station) === stations.lastIndexOf(station));
+}
 
-  private clear(): void {
-    this.layerGroup.clearLayers();
-    this.linePolylines.clear();
-  }
+function isPlaced({ from, to }: Track): boolean {
+  return from.latitude !== null && to.latitude !== null;
+}
+
+function toLatLng(station: Station): L.LatLng {
+  return L.latLng(station.latitude!, station.longitude!);
 }

@@ -5,8 +5,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_set>
+#include <vector>
 
 namespace city_mapper {
 
@@ -152,10 +156,64 @@ inline std::string& trim(std::string& s) {
     return result;
 }
 
-/// @brief Normalizes a string for search: removes diacritics and lowercases.
+/// @brief Form used to compare names: no accents, case, hyphens, apostrophes or brackets.
+/// @details "st" and "ste" followed by another word stand for "saint" and "sainte". A trailing
+/// "st" is left alone: it may be the beginning of "Stalingrad".
 [[nodiscard]] inline std::string normalize_for_search(const std::string& input) {
-    return to_lower(remove_diacritics(input));
+    const std::string lower = to_lower(remove_diacritics(input));
+    std::string result;
+    std::string word;
+    const auto flush = [&](bool last) {
+        if (word.empty()) return;
+        if (!last && word == "st") word = "saint";
+        if (!last && word == "ste") word = "sainte";
+        if (!result.empty()) result += ' ';
+        result += word;
+        word.clear();
+    };
+    for (size_t i = 0; i < lower.size(); ++i) {
+        const auto byte = static_cast<unsigned char>(lower[i]);
+        if (lower.compare(i, 3, "\xE2\x80\x99") == 0) {  // Typographic apostrophe
+            flush(false);
+            i += 2;
+        } else if (byte < 0x80 && !std::isalnum(byte)) {
+            // A separator with nothing after it does not end a word being typed.
+            const bool more = std::any_of(lower.begin() + static_cast<std::ptrdiff_t>(i), lower.end(),
+                                          [](unsigned char c) { return c >= 0x80 || std::isalnum(c); });
+            flush(!more);
+        } else {
+            word += lower[i];
+        }
+    }
+    flush(true);
+    return result;
+}
+
+/// @brief Splits a normalized name into words, leaving out the small ones ("de", "la", "l"...).
+[[nodiscard]] inline std::vector<std::string> significant_words(const std::string& normalized) {
+    static const std::unordered_set<std::string> small{"d",  "de", "des", "du",
+                                                       "l",  "la", "le",  "les"};
+    std::vector<std::string> words;
+    std::istringstream stream(normalized);
+    for (std::string word; stream >> word;) {
+        if (!small.count(word)) words.push_back(word);
+    }
+    return words;
+}
+
+/// @brief Finds the wanted words in a name, in the same order, each as the beginning of a word.
+/// @return Position in `name` of the first one, or std::nullopt if one is missing.
+[[nodiscard]] inline std::optional<size_t> find_words(const std::vector<std::string>& name,
+                                                      const std::vector<std::string>& wanted) {
+    std::optional<size_t> first;
+    size_t next = 0;
+    for (size_t i = 0; i < name.size() && next < wanted.size(); ++i) {
+        if (name[i].compare(0, wanted[next].size(), wanted[next]) == 0) {
+            if (next == 0) first = i;
+            ++next;
+        }
+    }
+    return next == wanted.size() ? first : std::nullopt;
 }
 
 }  // namespace city_mapper
-

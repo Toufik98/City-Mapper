@@ -1,46 +1,78 @@
 <div class="app-layout">
   <!-- Top toolbar -->
-  <mat-toolbar class="app-toolbar">
-    <button mat-icon-button (click)="toggleSidebar()" aria-label="Toggle sidebar">
+  <mat-toolbar class="app-toolbar" role="banner">
+    <button mat-icon-button (click)="toggleSidebar()" [attr.aria-label]="'APP.TOGGLE_PANEL' | translate" [attr.aria-expanded]="sidebarOpen()">
       <mat-icon>menu</mat-icon>
     </button>
     <mat-icon class="toolbar-logo">directions_subway</mat-icon>
-    <span class="toolbar-title">{{ 'APP.TITLE' | translate }}</span>
+    <h1 class="toolbar-title">{{ 'APP.NAME' | translate }}<span class="toolbar-scope"> — {{ 'APP.SCOPE' | translate }}</span></h1>
     <span class="toolbar-spacer"></span>
-    <button mat-icon-button (click)="toggleDarkMode()" [matTooltip]="'SETTINGS.DARK_MODE' | translate" aria-label="Toggle dark mode">
+    <button mat-icon-button (click)="toggleDarkMode()" [matTooltip]="'SETTINGS.DARK_MODE' | translate" [attr.aria-label]="'SETTINGS.DARK_MODE' | translate" [attr.aria-pressed]="darkMode()">
       <mat-icon>{{ darkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
-    <button mat-icon-button (click)="toggleSettings()" aria-label="Settings">
+    <button mat-icon-button class="settings-btn" (click)="toggleSettings()" [attr.aria-label]="'SETTINGS.TITLE' | translate" [attr.aria-expanded]="showSettings">
       <mat-icon>settings</mat-icon>
     </button>
   </mat-toolbar>
 
+  @if (languages.failed(); as failed) {
+    <div class="language-failed" role="alert">
+      <p>
+        @if (languages.loading()) {
+          {{ 'SETTINGS.LANGUAGE_LOADING' | translate }}
+        } @else {
+          {{ 'ERRORS.LANGUAGE' | translate }}
+          @if (failed === 'en') {
+            <span lang="en">English could not be loaded.</span>
+          }
+        }
+      </p>
+      <button mat-stroked-button (click)="languages.choose(failed)">{{ 'ERRORS.RETRY' | translate }}</button>
+    </div>
+  }
+
+  <!-- Read out by screen readers whenever a journey is computed -->
+  <p class="visually-hidden" role="status">
+    @if (loading()) {
+      {{ 'SEARCH.COMPUTING' | translate }}
+    } @else if (error(); as code) {
+      {{ 'ERRORS.' + code | translate }}
+    } @else if (route(); as found) {
+      {{ 'ROUTE.FOUND' | translate: { from: departure()?.name, to: arrival()?.name, duration: found.totalDurationSeconds | duration: 'compact' } }}
+    }
+  </p>
+
   <!-- Main content area -->
-  <div class="app-content">
-    <!-- Map (always visible, full-screen behind panels) -->
+  <main class="app-content" [class.has-trip]="trip.isOpen()" [class.exploring]="exploration.isOpen()">
+    <div class="panel">
+      @if (sidebarOpen()) {
+        <app-search-panel class="panel-search" />
+      }
+
+      <!-- Journey: pending, found or impossible. Stays when the search is folded -->
+      @if (trip.isOpen()) {
+        <app-route-details class="panel-route" />
+      }
+
+      <footer class="credits">
+        <p>{{ 'CREDITS.NETWORK' | translate: { date: networkDate() } }}</p>
+        <p>{{ 'CREDITS.DATA' | translate }}</p>
+      </footer>
+    </div>
+
+    <!-- Map (behind the panel on large screens, in the page flow on small ones) -->
     <div class="map-area">
       <router-outlet />
     </div>
 
-    <!-- Floating search panel -->
-    @if (sidebarOpen()) {
-      <div class="search-overlay">
-        <app-search-panel />
-
-        <!-- Route details (shown after computation) -->
-        @if (hasRoute()) {
-          <app-route-details />
-        }
-      </div>
-    }
-
     <!-- Settings panel (slide from right) -->
     @if (showSettings) {
-      <div class="settings-overlay" (click)="toggleSettings()">
-        <div class="settings-container" (click)="$event.stopPropagation()">
-          <app-settings-panel />
+      <div class="settings-overlay" (click)="toggleSettings()" (keydown.escape)="toggleSettings(); $event.stopPropagation()">
+        <div class="settings-container" role="dialog" aria-modal="true" [attr.aria-label]="'SETTINGS.TITLE' | translate"
+             cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
+          <app-settings-panel (closed)="toggleSettings()" />
         </div>
       </div>
     }
-  </div>
+  </main>
 </div>

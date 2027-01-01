@@ -1,56 +1,35 @@
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
 import { DOCUMENT } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
-import { selectDeparture, selectArrival } from '../../store/route/route.selectors';
-import { take } from 'rxjs';
+import { TripService } from './trip.service';
 
 /**
- * Generates shareable URLs for routes and handles deep-linking.
- * URL format: /route/:fromId/:toId
+ * Sends the address of the current journey: through the share sheet of the phone when there is
+ * one, through the clipboard otherwise.
  */
 @Injectable({ providedIn: 'root' })
 export class ShareRouteService {
-  private readonly store = inject(Store);
-  private readonly router = inject(Router);
+  private readonly trip = inject(TripService);
   private readonly document = inject(DOCUMENT);
   private readonly snackBar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
 
-  /**
-   * Generate a shareable URL for the current departure/arrival selection.
-   * Copies the URL to clipboard and shows a snackbar notification.
-   */
-  shareCurrentRoute(): void {
-    this.store.select(selectDeparture).pipe(take(1)).subscribe((departure) => {
-      this.store.select(selectArrival).pipe(take(1)).subscribe((arrival) => {
-        if (!departure || !arrival) return;
+  async shareCurrentRoute(): Promise<void> {
+    const url = this.trip.shareUrl();
+    const { navigator, matchMedia } = this.document.defaultView!;
 
-        const url = `${this.document.location.origin}/route/${departure.id}/${arrival.id}`;
-        navigator.clipboard.writeText(url).then(() => {
-          const msg = this.translate.instant('SHARE.COPIED');
-          this.snackBar.open(msg, '✓', { duration: 3000 });
-        }).catch(() => {
-          // Fallback: select text in a temporary input
-          const input = this.document.createElement('input');
-          input.value = url;
-          this.document.body.appendChild(input);
-          input.select();
-          this.document.execCommand('copy');
-          this.document.body.removeChild(input);
-          const msg = this.translate.instant('SHARE.COPIED');
-          this.snackBar.open(msg, '✓', { duration: 3000 });
-        });
-      });
-    });
-  }
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      // Rejects when the visitor closes the share sheet: nothing to report.
+      await navigator.share({ title: this.document.title, url }).catch(() => undefined);
+      return;
+    }
 
-  /**
-   * Build a shareable URL string without copying.
-   */
-  buildUrl(fromId: number, toId: number): string {
-    return `${this.document.location.origin}/route/${fromId}/${toId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.snackBar.open(this.translate.instant('SHARE.COPIED'), '✓', { duration: 3000 });
+    } catch {
+      this.snackBar.open(this.translate.instant('SHARE.COPY_FAILED', { url }), '✕');
+    }
   }
 }

@@ -1,5 +1,7 @@
 # City-Mapper — Production Implementation Plan
 
+> Original plan, kept for history: it lists intentions, not what exists. See the [README](README.md).
+
 > **Goal**: Transform the existing C++ Dijkstra console app into a production-grade, Google Maps-level Paris Metro route planner with an Angular 19 frontend and a C++ REST/GraphQL backend.
 
 ---

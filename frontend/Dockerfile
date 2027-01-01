@@ -13,6 +13,11 @@ RUN npm ci --ignore-scripts
 COPY frontend/ .
 RUN npm run build -- --configuration production
 
+# The bundle must call the public API, never the developer's machine.
+# grep exits with 1 when nothing matches; any other status fails the build.
+RUN grep -rq "/projects/city-mapper/api" dist/frontend/browser
+RUN grep -rlE "localhost:[0-9]+" dist/frontend/browser; test $? -eq 1
+
 # =============================================================
 # Stage 2: Serve with nginx
 # =============================================================
@@ -40,7 +45,8 @@ USER angular
 
 EXPOSE 80
 
+# 127.0.0.1 and not localhost: it resolves to ::1 first, and nginx only listens on IPv4.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost/ || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -37,6 +37,7 @@ add_library(city_mapper_core STATIC
     # Algorithms
     src/core/algorithms/Dijkstra.cpp
     src/core/algorithms/AStar.cpp
+    src/core/algorithms/ShortestPath.cpp
 
     # Parsers
     src/data/parsers/CSVStationParser.cpp

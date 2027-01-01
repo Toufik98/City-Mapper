@@ -1,19 +1,21 @@
 import * as L from 'leaflet';
-import { METRO_LINE_COLORS } from '../../../core/constants/metro-lines';
+
+export interface LegendEntry {
+  readonly label: string;
+  readonly color: string;
+  /** Dash pattern, empty for a solid line. Given when colours alone are not enough. */
+  readonly dash?: string;
+}
 
 /**
- * Custom Leaflet control displaying the metro line color legend.
+ * Custom Leaflet control displaying the metro line color legend. Folded on small screens.
  */
 export class LegendControl extends L.Control {
-  private container: HTMLDivElement | null = null;
-
-  constructor(options?: L.ControlOptions) {
-    super({ position: 'bottomright', ...options });
-  }
+  private container: HTMLDetailsElement | null = null;
 
   override onAdd(_map: L.Map): HTMLElement {
-    this.container = L.DomUtil.create('div', 'cm-legend-control');
-    this.container.innerHTML = this.buildLegendHTML();
+    this.container = L.DomUtil.create('details', 'cm-legend-control') as HTMLDetailsElement;
+    this.container.open = window.matchMedia('(min-width: 769px)').matches;
 
     // Prevent map interactions when clicking the legend
     L.DomEvent.disableClickPropagation(this.container);
@@ -26,26 +28,20 @@ export class LegendControl extends L.Control {
     this.container = null;
   }
 
-  private buildLegendHTML(): string {
-    const lines = Object.entries(METRO_LINE_COLORS)
-      .sort((a, b) => {
-        const numA = parseFloat(a[0].replace('bis', '.5'));
-        const numB = parseFloat(b[0].replace('bis', '.5'));
-        return numA - numB;
-      })
-      .map(
-        ([lineId, color]) => `
-        <div class="cm-legend-item">
-          <span class="cm-legend-color" style="background-color: ${color}"></span>
-          <span class="cm-legend-label">Line ${lineId}</span>
-        </div>
-      `
-      )
-      .join('');
-
-    return `
-      <div class="cm-legend-header">Metro Lines</div>
-      <div class="cm-legend-body">${lines}</div>
-    `;
+  update(title: string, entries: LegendEntry[]): void {
+    if (!this.container) return;
+    this.container.innerHTML = '';
+    L.DomUtil.create('summary', 'cm-legend-header', this.container).textContent = title;
+    const list = L.DomUtil.create('ul', 'cm-legend-body', this.container);
+    for (const { label, color, dash } of entries) {
+      const item = L.DomUtil.create('li', 'cm-legend-item', list);
+      if (dash === undefined) {
+        L.DomUtil.create('span', 'cm-legend-color', item).style.backgroundColor = color;
+      } else {
+        item.innerHTML =
+          `<svg width="36" height="6" aria-hidden="true"><line x2="36" y1="3" y2="3" stroke="${color}" stroke-width="5" stroke-dasharray="${dash}"/></svg>`;
+      }
+      L.DomUtil.create('span', 'cm-legend-label', item).textContent = label;
+    }
   }
 }

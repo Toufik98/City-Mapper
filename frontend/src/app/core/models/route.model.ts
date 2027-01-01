@@ -1,13 +1,11 @@
 import { RouteSegment } from './segment.model';
 
 /**
- * Available pathfinding algorithms.
+ * Available pathfinding algorithms, named as in the API.
  */
 export enum Algorithm {
   DIJKSTRA = 'dijkstra',
-  A_STAR = 'astar',
-  CONTRACTION_HIERARCHIES = 'contraction_hierarchies',
-  PARETO = 'pareto',
+  A_STAR = 'a_star',
 }
 
 /**
@@ -16,16 +14,22 @@ export enum Algorithm {
 export interface Route {
   readonly segments: RouteSegment[];
   readonly totalDurationSeconds: number;
+  /** Changes of line between two trains. */
   readonly totalTransfers: number;
+  /** Changes of direction on a same line, which also mean another train. */
+  readonly totalReversals: number;
   readonly algorithm: string;
-  readonly computationTimeMs?: number;
+  readonly computationTimeMs: number;
 }
 
 /**
- * Request payload for route computation.
+ * Why no journey can be shown. Each value has a message in the translation files.
  */
-export interface RouteRequest {
-  readonly fromId: number;
-  readonly toId: number;
-  readonly algorithm: Algorithm;
-}
+export type TripError =
+  | 'NETWORK'
+  | 'SERVER'
+  | 'NO_ROUTE'
+  | 'SAME_STATION'
+  | 'UNKNOWN_DEPARTURE'
+  | 'UNKNOWN_ARRIVAL'
+  | 'UNKNOWN_BOTH';
