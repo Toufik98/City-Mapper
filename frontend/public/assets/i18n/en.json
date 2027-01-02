@@ -122,6 +122,8 @@
   },
   "CREDITS": {
     "NETWORK": "Network as it was before {{date}}. Theoretical durations, not real time.",
-    "DATA": "Data: RATP and Île-de-France Mobilités. Base map: IGN."
+    "DATA": "Data: RATP and Île-de-France Mobilités. Base map: IGN.",
+    "CASE_STUDY": "Project case study",
+    "SOURCE": "Source code on GitHub"
   }
 }

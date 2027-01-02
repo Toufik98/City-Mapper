@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   effect,
   inject,
   signal,
@@ -205,8 +206,9 @@ export class MapComponent implements OnDestroy {
 
     effect(() => this.explorationLayer.show(this.exploration.step()));
 
-    // A new journey, or none, is worth a new framing
-    effect(() => {
+    // A new journey, or none, is worth a new framing. Once the page shows it: names and legend that
+    // the search of the engine still hides have no size, and names would be placed as if they were not there
+    afterRenderEffect(() => {
       this.steps();
       this.sidebarOpen();
       this.exploration.exploration();

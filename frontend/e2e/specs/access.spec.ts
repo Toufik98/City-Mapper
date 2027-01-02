@@ -197,6 +197,32 @@ test('gives every control the size of a finger', async ({ page }) => {
   expect(credit.height).toBeGreaterThanOrEqual(24);
 });
 
+for (const [language, study, code, address] of [
+  ['fr', 'Étude de cas du projet', 'Code source sur GitHub', 'https://tferhat.com/me/fr/projets/city-mapper'],
+  ['en', 'Project case study', 'Source code on GitHub', 'https://tferhat.com/me/en/projects/city-mapper'],
+]) {
+  test(`leads to the case study and to the code, ${language}`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('cm-language', value), language);
+    await page.goto(LINK);
+    const links = [page.getByRole('link', { name: study }), page.getByRole('link', { name: code })];
+    await expect(links[0]).toHaveAttribute('href', address);
+    await expect(links[1]).toHaveAttribute('href', 'https://github.com/Toufik98/City-Mapper');
+
+    await links[0].focus();
+    for (const link of links) {
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport({ ratio: 1 });
+      expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Tab');
+    }
+
+    // The links lead nowhere on paper
+    await page.emulateMedia({ media: 'print' });
+    for (const link of links) await expect(link).toBeHidden();
+  });
+}
+
 test('has a banner, and headings without a missing level', async ({ page }) => {
   await page.goto(LINK);
   await expect(page.getByRole('banner').getByRole('heading', { level: 1 })).toBeVisible();

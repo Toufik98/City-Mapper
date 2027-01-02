@@ -57,6 +57,10 @@
       <footer class="credits">
         <p>{{ 'CREDITS.NETWORK' | translate: { date: networkDate() } }}</p>
         <p>{{ 'CREDITS.DATA' | translate }}</p>
+        <ul class="credits-links">
+          <li><a [href]="caseStudyUrl()">{{ 'CREDITS.CASE_STUDY' | translate }}</a></li>
+          <li><a href="https://github.com/Toufik98/City-Mapper">{{ 'CREDITS.SOURCE' | translate }}</a></li>
+        </ul>
       </footer>
     </div>
 

@@ -72,6 +72,10 @@ export class App implements OnInit, OnDestroy {
     new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(NETWORK_BEFORE),
   );
 
+  readonly caseStudyUrl = computed(() =>
+    this.language() === 'en' ? 'https://tferhat.com/me/en/projects/city-mapper' : 'https://tferhat.com/me/fr/projets/city-mapper',
+  );
+
   showSettings = false;
 
   constructor(private translate: TranslateService) {

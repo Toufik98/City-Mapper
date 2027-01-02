@@ -129,6 +129,22 @@ test('keeps the focus when the search is asked for again', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Comment le moteur a cherché' })).toBeFocused();
 });
 
+test('says that it is working while the script of the view is on its way', async ({ page, request }) => {
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => { arrive = resolve; });
+  await page.route('**/*.js', async (route) => {
+    const body = await (await request.get(route.request().url())).text();
+    if (body.includes('explored-by')) await arrived;
+    await route.continue();
+  });
+  await page.goto(LINK);
+  await trip(page).getByRole('button', { name: 'Voir le moteur chercher' }).click();
+  await expect(trip(page).getByRole('status')).toHaveText('Le moteur refait la recherche…');
+  arrive();
+  await expect(slider(page)).toBeVisible();
+  await expect(trip(page).getByText('Le moteur refait la recherche…')).toHaveCount(0);
+});
+
 test('says so, keeps the focus, and starts afresh with the journey, when the script of the view is missing', async ({ page, request }) => {
   await page.route('**/*.js', async (route) => {
     const body = await (await request.get(route.request().url())).text();
